@@ -5,6 +5,7 @@ import { authed } from "../middleware/auth";
 import { db } from "../database";
 import { studyProgram, studyProgramDone, studyProgramFach } from "../database/schema";
 import { buildKlausurPlan, ETAPES_DU_BLOC, type PlanFach, type PlanReglages } from "../lib/klausur-plan";
+import { isMissingTable } from "../lib/db-missing-table";
 
 /**
  * « Mein Klausurplan » (2026-12-22) — voir lib/klausur-plan.ts.
@@ -50,10 +51,29 @@ function lireListe(raw: string, max: number): string[] {
   }
 }
 
-/** Le programme du compte, ou `null`. Une seule ligne par compte. */
+/**
+ * Le programme du compte, ou `null`.
+ *
+ * Tant que `migre-programme-klausuren.mjs` n'a pas tourne, les trois tables
+ * n'existent pas. Une lecture doit alors repondre « pas encore de programme »
+ * et non 500 : le reste de TRED n'a rien a voir avec cette fonction, et une
+ * page qui tombe se lit comme une panne generale. Meme traitement que
+ * concept-mastery.ts le 19 nov. 2026.
+ */
 async function programmeDe(uid: string) {
-  const rows = await db.select().from(studyProgram).where(eq(studyProgram.userId, uid)).limit(1);
-  return rows[0] ?? null;
+  try {
+    const rows = await db.select().from(studyProgram).where(eq(studyProgram.userId, uid)).limit(1);
+    return rows[0] ?? null;
+  } catch (err) {
+    if (isMissingTable(err)) return null;
+    throw err;
+  }
+}
+
+/** Une ecriture avant la migration : on le DIT, au lieu d'un 500 muet. */
+function refuserSiPasMigre(err: unknown): never {
+  if (isMissingTable(err)) throw new ORPCError("BAD_REQUEST", { message: "not_migrated" });
+  throw err;
 }
 
 export const programme = {
@@ -125,7 +145,7 @@ export const programme = {
         return { id: existant.id };
       }
       const id = crypto.randomUUID();
-      await db.insert(studyProgram).values({ id, userId: uid, ...valeurs });
+      await db.insert(studyProgram).values({ id, userId: uid, ...valeurs }).catch(refuserSiPasMigre);
       return { id };
     }),
 
