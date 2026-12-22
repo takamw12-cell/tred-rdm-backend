@@ -97,6 +97,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libcairo2-dev \
       pkg-config \
       build-essential \
+      libegl1 \
+      libgl1 \
+      libx11-6 \
+      libxcb1 \
+      libexpat1 \
  && rm -rf /var/lib/apt/lists/*
 
 # SymPy, pour la vérification symbolique (pastille « Mit SymPy geprüft ») :
@@ -119,7 +124,13 @@ RUN python3 -m venv /opt/sympy \
 #
 # Ce que ça coûte : pycairo n'a pas de roue Linux et se compile, d'où
 # libcairo2-dev, pkg-config et build-essential ci-dessus ; skia-python,
-# matplotlib et numpy pèsent lourd. Compter 600 Mo à 1 Go de plus et plusieurs
+# matplotlib et numpy pèsent lourd.
+#
+# libegl1, libgl1, libx11-6, libxcb1, libexpat1 : la roue de skia-python
+# embarque fontconfig, freetype, png et uuid, mais PAS EGL ni GL. Constaté
+# le 22 déc. 2026 — la construction a échoué sur « ImportError:
+# libEGL.so.1: cannot open shared object file ». La liste vient d'un `ldd`
+# sur skia.cpython-313-x86_64-linux-gnu.so, pas d'une supposition. Compter 600 Mo à 1 Go de plus et plusieurs
 # minutes de construction. Pour revenir en arrière, retirer ce bloc : le reste
 # de l'image ne dépend de rien ici.
 COPY packages/web/src/api/video-engine/requirements.txt /tmp/video-requirements.txt
