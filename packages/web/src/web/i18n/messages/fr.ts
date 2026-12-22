@@ -46,6 +46,7 @@ export const fr: Messages = {
     claim: "Ton cours. Ton rythme.",
   },
   nav: {
+    programme: "Plan de Klausuren",
     hideMenu: "Replier le menu",
     showMenu: "Afficher le menu",
     dashboard: "Tableau de bord",

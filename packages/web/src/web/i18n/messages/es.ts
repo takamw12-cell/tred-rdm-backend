@@ -58,6 +58,7 @@ export const es: Messages = {
     claim: "Tu curso. Tu ritmo.",
   },
   nav: {
+    programme: "Plan de exámenes",
     hideMenu: "Contraer el menú",
     showMenu: "Mostrar el menú",
     dashboard: "Panel",
