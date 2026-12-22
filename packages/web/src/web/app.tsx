@@ -14,6 +14,7 @@ import { LogoMark } from "./components/logo";
 import OnboardingPage from "./pages/onboarding";
 import LoginPage from "./pages/login";
 import DashboardPage from "./pages/dashboard";
+import ProgrammePage from "./pages/programme";
 import { Suspense, useEffect, useLayoutEffect, useState, type ComponentType } from "react";
 import { hydrateProfile } from "./lib/profile-sync";
 import { AdminGate } from "./components/admin-gate";
@@ -132,6 +133,9 @@ function AuthedApp() {
             <Route path="/chat" component={ChatPage} />
             <Route path="/dictionary" component={DictionaryPage} />
             <Route path="/dna" component={DnaPage} />
+            {/* Le programme guidé jusqu'aux Klausuren : l'étudiant saisit ses
+                matières, le serveur calcule le calendrier (routes/programme.ts). */}
+            <Route path="/programme" component={ProgrammePage} />
             <Route path="/exercises" component={ExercisesPage} />
             <Route path="/flashcards" component={FlashcardsPage} />
             <Route path="/explorer" component={ExplorerPage} />
