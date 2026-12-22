@@ -32,22 +32,29 @@ function trouverEnv() {
   return null;
 }
 
+// Deux sources, dans cet ordre : le .env du depot quand il existe (la machine
+// du fondateur), sinon les variables du processus (Railway, ou un
+// preDeployCommand les fournit deja). Aucune valeur n'est affichee.
 const chemin = trouverEnv();
-if (!chemin) {
-  console.error("\n  x  Aucun .env trouve en remontant depuis le script.\n");
+let env;
+if (chemin) {
+  console.log("  .env lu depuis " + chemin);
+  env = Object.fromEntries(
+    readFileSync(chemin, "utf8")
+      .split(/\r?\n/)
+      .filter((l) => /^[A-Z_][A-Z0-9_]*=/.test(l))
+      .map((l) => {
+        const i = l.indexOf("=");
+        return [l.slice(0, i), l.slice(i + 1).trim().replace(/^["']|["']$/g, "")];
+      }),
+  );
+} else if (process.env.DATABASE_URL) {
+  console.log("  pas de .env : variables du processus (Railway)");
+  env = process.env;
+} else {
+  console.error("\n  x  Ni .env ni DATABASE_URL dans l'environnement.\n");
   process.exit(1);
 }
-console.log("  .env lu depuis " + chemin);
-
-const env = Object.fromEntries(
-  readFileSync(chemin, "utf8")
-    .split(/\r?\n/)
-    .filter((l) => /^[A-Z_][A-Z0-9_]*=/.test(l))
-    .map((l) => {
-      const i = l.indexOf("=");
-      return [l.slice(0, i), l.slice(i + 1).trim().replace(/^["']|["']$/g, "")];
-    }),
-);
 
 const url = (env.DATABASE_URL ?? "").replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
 const token = env.DATABASE_AUTH_TOKEN ?? "";
