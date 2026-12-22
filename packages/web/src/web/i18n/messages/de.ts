@@ -1528,6 +1528,8 @@ export const de = {
     examDate: "Termin der Klausur",
     chaptersLabel: "Kapitel — eine Zeile pro Kapitel, « Titel | Blöcke »",
     chaptersHint: "{n} Kapitel erkannt. Ohne Zahl zählt ein Kapitel zwei Blöcke.",
+    cards: "Karteikarten",
+    videoHint: "Willst du das Kapitel als Film? Stelle die Frage im Chat und klicke auf der Antwort auf „Als Video erklären“.",
     practise: "Mit TRED üben",
     markDone: "Als erledigt markieren",
     undo: "Haken entfernen",

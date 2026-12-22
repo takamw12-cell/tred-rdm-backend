@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { CalendarDays, Check, Plus, Trash2, X } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
@@ -218,6 +218,7 @@ export default function ProgrammePage() {
           )}
         </Card>
         <p className="text-muted-foreground text-xs">{t("programme.method")}</p>
+        <p className="text-muted-foreground text-xs">{t("programme.videoHint")}</p>
       </section>
 
       {/* Les matières : la saisie, et l'avancement par matière. */}
@@ -346,9 +347,17 @@ function LigneBloc({ bloc, slot, teinte, coche, onToggle, onChat, t }: { bloc: B
         </div>
       </div>
       {bloc.kind === "bilan" ? null : (
-        <Button size="sm" variant="outline" className="shrink-0" onClick={onChat}>
-          {t("programme.practise")}
-        </Button>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Button size="sm" variant="outline" onClick={onChat}>
+            {t("programme.practise")}
+          </Button>
+          {/* Les cartes se fabriquent a partir d'un DOCUMENT (routes/flashcards.ts),
+              pas d'un chapitre : on mene a l'ecran, on ne promet pas un paquet
+              deja fait pour ce bloc. */}
+          <Link href="/flashcards" className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline">
+            {t("programme.cards")}
+          </Link>
+        </div>
       )}
     </div>
   );

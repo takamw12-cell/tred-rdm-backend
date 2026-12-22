@@ -1540,6 +1540,8 @@ export const es: Messages = {
     examDate: "Fecha de la Klausur",
     chaptersLabel: "Capítulos — una línea cada uno, « título | bloques »",
     chaptersHint: "{n} capítulos reconocidos. Sin número, un capítulo vale dos bloques.",
+    cards: "Tarjetas",
+    videoHint: "¿Quieres el capítulo en vídeo? Pregunta en el chat y pulsa « Als Video erklären » en la respuesta.",
     practise: "Trabajar con TRED",
     markDone: "Marcar como hecho",
     undo: "Quitar la marca",

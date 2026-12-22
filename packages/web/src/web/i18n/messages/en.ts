@@ -1528,6 +1528,8 @@ export const en: Messages = {
     examDate: "Klausur date",
     chaptersLabel: "Chapters — one line each, « title | blocks »",
     chaptersHint: "{n} chapters recognised. Without a number, a chapter counts as two blocks.",
+    cards: "Flashcards",
+    videoHint: "Want the chapter as a film? Ask in the chat, then click « Als Video erklären » on the answer.",
     practise: "Work with TRED",
     markDone: "Mark as done",
     undo: "Remove the tick",
