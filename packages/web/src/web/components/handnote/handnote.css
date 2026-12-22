@@ -1,0 +1,412 @@
+/*
+  Page de carnet des notes manuscrites. Papier crème dans les deux thèmes (un peu assourdi en sombre), encres bleue,
+  rouge, verte et crayon, surligneur jaune. Police manuscrite Playpen Sans (OFL), chargée seulement à l'ouverture
+  d'une note (fonts.ts). Feuille hors des couches Tailwind : elle l'emporte sur les styles de base des titres.
+*/
+
+.hn-page {
+  --hn-paper: #fbf8ef;
+  --hn-grid: rgb(66 112 186 / 0.17);
+  --hn-margin: rgb(205 70 64 / 0.5);
+  --hn-blue: #2a46a8;
+  --hn-red: #b8302e;
+  --hn-green: #1f6f43;
+  --hn-pencil: #33363d;
+  --hn-marker: rgb(255 222 0 / 0.55);
+  --hn-line: 1.75rem;
+
+  position: relative;
+  color: var(--hn-blue);
+  background-color: var(--hn-paper);
+  font-family: 'Playpen Sans Hand', 'Segoe Print', 'Bradley Hand', var(--font-sans);
+  font-size: 1.06rem;
+  line-height: var(--hn-line);
+  font-variation-settings: normal;
+  padding: 1.75rem 1.25rem 2.5rem 3.25rem;
+  border-radius: 6px;
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.04),
+    0 10px 30px -12px rgb(0 0 0 / 0.45);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  overflow-wrap: anywhere;
+}
+
+.dark .hn-page {
+  --hn-paper: #efe9da;
+}
+
+/* Quadrillé 5 mm (calcul) */
+.hn-paper-squared {
+  background-image:
+    linear-gradient(to right, var(--hn-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hn-grid) 1px, transparent 1px);
+  background-size: calc(var(--hn-line) / 2) calc(var(--hn-line) / 2);
+  background-position: -1px -1px;
+}
+
+/* Ligné avec marge rouge (par-cœur) */
+.hn-paper-lined {
+  background-image:
+    linear-gradient(to right, transparent 2.35rem, var(--hn-margin) 2.35rem, var(--hn-margin) calc(2.35rem + 2px), transparent calc(2.35rem + 2px)),
+    linear-gradient(to bottom, transparent calc(var(--hn-line) - 1px), var(--hn-grid) calc(var(--hn-line) - 1px));
+  background-size:
+    100% 100%,
+    100% var(--hn-line);
+  background-position: 0 0, 0 0.35rem;
+}
+
+/* Points (dessin technique) */
+.hn-paper-dots {
+  background-image: radial-gradient(circle, rgb(66 112 186 / 0.32) 1.1px, transparent 1.5px);
+  background-size: 1.25rem 1.25rem;
+  background-position: 0.6rem 0.6rem;
+}
+
+/* Perforations du bloc, à gauche */
+.hn-page::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.85rem;
+  width: 0.9rem;
+  background-image: radial-gradient(circle at 50% 50%, rgb(0 0 0 / 0.16) 0 0.32rem, rgb(0 0 0 / 0.05) 0.34rem, transparent 0.42rem);
+  background-size: 0.9rem 5.5rem;
+  background-repeat: repeat-y;
+  background-position: 0 1.6rem;
+  pointer-events: none;
+}
+
+.hn-page h2,
+.hn-page h3 {
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+.hn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.9rem;
+  color: var(--hn-pencil);
+}
+
+.hn-title {
+  margin-top: 0.4rem;
+  font-size: clamp(1.55rem, 4.6vw, 2.05rem);
+  line-height: 1.25;
+  font-weight: 650;
+  color: var(--hn-blue);
+  padding-bottom: 0.55rem;
+  /* Double soulignement tracé à la main */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 14' preserveAspectRatio='none'%3E%3Cpath d='M2 5 C 60 2, 130 7, 200 4 S 280 3, 298 5' fill='none' stroke='%23b8302e' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 11 C 70 9, 150 12, 230 9 S 285 10, 294 11' fill='none' stroke='%23b8302e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: min(100%, 22rem) 0.75rem;
+}
+
+.hn-block {
+  margin-top: 1.25rem;
+}
+
+.hn-label {
+  display: inline-block;
+  font-size: 1.02rem;
+  font-weight: 650;
+  color: var(--hn-red);
+  line-height: 1.4;
+  padding-bottom: 0.1rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.5 C 30 1.5, 60 5, 99 2.5' fill='none' stroke='%23b8302e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 0.35rem;
+}
+
+.hn-label + * {
+  margin-top: 0.3rem;
+}
+
+/* Surligneur : bande jaune irrégulière, qui suit le retour à la ligne */
+.hn-mark {
+  color: inherit;
+  background: linear-gradient(100deg, transparent 0.4em, var(--hn-marker) 0.5em, rgb(255 222 0 / 0.42) 70%, var(--hn-marker) calc(100% - 0.4em), transparent calc(100% - 0.3em));
+  padding: 0 0.28em;
+  margin: 0 -0.12em;
+  border-radius: 0.35em 0.15em 0.4em 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Cadres tracés à la main (formules, numéros d'étape) */
+.hn-box {
+  border: 2px solid currentColor;
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+}
+
+.hn-formulas {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.hn-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+}
+
+.hn-formula > .hn-box {
+  padding: 0.35rem 0.9rem;
+  max-width: 100%;
+  overflow-x: auto;
+  color: var(--hn-blue);
+  font-size: 1.12rem;
+}
+
+.hn-legend {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--hn-pencil);
+}
+
+.hn-page .katex {
+  color: var(--hn-blue);
+}
+
+.hn-steps {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+
+.hn-steps li {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+}
+
+.hn-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: 0.08rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--hn-red);
+}
+
+.hn-wrong {
+  color: var(--hn-pencil);
+}
+
+.hn-wrong s {
+  text-decoration-line: line-through;
+  text-decoration-color: var(--hn-red);
+  text-decoration-thickness: 2px;
+}
+
+.hn-right {
+  color: var(--hn-blue);
+}
+
+.hn-tip {
+  color: var(--hn-green);
+}
+
+.hn-tip .hn-label {
+  color: var(--hn-green);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.5 C 30 1.5, 60 5, 99 2.5' fill='none' stroke='%231f6f43' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.hn-check {
+  margin-top: 1.5rem;
+  padding: 0.6rem 0.9rem;
+  color: var(--hn-blue);
+}
+
+/* Croquis, carte mentale et figure du cours */
+.hn-figure {
+  margin-top: 1rem;
+}
+
+.hn-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: 'Playpen Sans Hand', 'Segoe Print', 'Bradley Hand', var(--font-sans);
+}
+
+/* Liseré couleur papier autour des étiquettes : un trait qui passe derrière ne les rend pas illisibles */
+.hn-figure svg text {
+  paint-order: stroke;
+  stroke: var(--hn-paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.hn-zoom {
+  overflow-x: auto;
+}
+
+.hn-zoom-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: 4px;
+}
+
+.hn-zoom-btn[aria-pressed='true'] {
+  width: max(100%, 40rem);
+  cursor: zoom-out;
+}
+
+/* Repère de focus dessiné à l'intérieur : .hn-zoom (défilement horizontal) couperait un contour placé dehors */
+.hn-zoom-btn:focus-visible {
+  outline: 3px solid var(--hn-blue);
+  outline-offset: -3px;
+}
+
+.hn-page sub,
+.hn-page sup {
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+.hn-caption {
+  margin-top: 0.15rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--hn-pencil);
+}
+
+/* Sur téléphone seulement : le dessin s'agrandit au toucher */
+.hn-zoom-hint {
+  display: none;
+}
+
+/* Mention en police d'interface : ce n'est pas l'écriture de l'étudiant */
+.hn-flag {
+  margin-top: 0.35rem;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #6a5a1d;
+}
+
+.hn-tape {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: calc(100% - 1rem);
+  margin: 1.4rem auto 0.4rem;
+  padding: 0.45rem;
+  background: #fff;
+  box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35);
+  transform: rotate(-1deg);
+}
+
+.hn-tape::before,
+.hn-tape::after {
+  content: '';
+  position: absolute;
+  top: -0.7rem;
+  width: 4.2rem;
+  height: 1.4rem;
+  background: rgb(236 226 190 / 0.78);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.hn-tape::before {
+  left: -1.1rem;
+  transform: rotate(-32deg);
+}
+
+.hn-tape::after {
+  right: -1.1rem;
+  transform: rotate(32deg);
+}
+
+.hn-tape img {
+  display: block;
+  max-width: 100%;
+  max-height: 42vh;
+  height: auto;
+}
+
+/* Attente pendant que l'IA écrit : un trait qui se dessine */
+.hn-writing path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: hn-write 2.6s ease-in-out infinite;
+}
+
+@keyframes hn-write {
+  0% {
+    stroke-dashoffset: 420;
+  }
+  70%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (max-width: 30rem) {
+  .hn-page {
+    padding: 1.25rem 0.9rem 2rem 2.4rem;
+    font-size: 1rem;
+  }
+  .hn-zoom-hint {
+    display: inline;
+  }
+  .hn-page::before {
+    left: 0.55rem;
+    width: 0.8rem;
+  }
+  .hn-paper-lined {
+    background-image:
+      linear-gradient(to right, transparent 1.75rem, var(--hn-margin) 1.75rem, var(--hn-margin) calc(1.75rem + 2px), transparent calc(1.75rem + 2px)),
+      linear-gradient(to bottom, transparent calc(var(--hn-line) - 1px), var(--hn-grid) calc(var(--hn-line) - 1px));
+  }
+}
+
+/* Impression : seule la page de carnet sort, sans l'app ni les boutons */
+@media print {
+  /* Le portail Radix place la fenêtre (.hn-print-root) directement sous <body> : elle est exclue elle-même. */
+  body:has(.hn-print-root) > *:not(.hn-print-root):not(:has(.hn-print-root)) {
+    display: none !important;
+  }
+  .hn-print-root {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  .hn-print-root .hn-scroll {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .hn-noprint {
+    display: none !important;
+  }
+  .hn-page {
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .hn-tape img {
+    max-height: 60vh;
+  }
+}

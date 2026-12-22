@@ -7,6 +7,7 @@ import { PageContainer, PageHeader } from "@/components/page";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/markdown-content";
+import { HandNoteButton } from "@/components/handnote/hand-note-button";
 import { orpc } from "@/lib/api";
 import { documentsListOptions } from "@/queries/documents";
 import { useFeatures } from "@/queries/features";
@@ -78,6 +79,8 @@ export default function FlashcardsPage() {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !current) return;
+      // Une fenêtre ouverte (note manuscrite) : ses touches ne notent pas la carte restée derrière.
+      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
         setFlipped((f) => !f);
@@ -155,6 +158,11 @@ export default function FlashcardsPage() {
                     </Button>
                   </div>
                   <p className="text-muted-foreground mt-2 text-center text-[11px]">{t("flashcards.forgotHint")}</p>
+                  {flipped && (
+                    <div className="mt-3 flex justify-center">
+                      <HandNoteButton card={{ id: current.id, front: current.front, back: current.back, topic: current.topic }} />
+                    </div>
+                  )}
                 </>
               )
             )}
@@ -388,6 +396,7 @@ function AllCards() {
               {[c.topic, c.sourceLabel].filter(Boolean).join(" · ")} · {t("flashcards.nextOn", { date: fmt.format(new Date(c.nextReviewDate)) })}
             </p>
           </div>
+          <HandNoteButton compact card={{ id: c.id, front: c.front, back: c.back, topic: c.topic }} />
           <button
             type="button"
             onClick={() => {

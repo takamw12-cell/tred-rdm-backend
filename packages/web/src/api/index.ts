@@ -72,6 +72,7 @@ import { studyProfileHint, type StudyProfileInput } from "./lib/study-profile";
 import { mailCanReachAnyone } from "./lib/mail";
 import { registerAnalyticsRoutes } from "./analytics/routes";
 import { registerFlashcardRoutes } from "./flashcards/routes";
+import { registerHandNoteRoutes } from "./handnote/routes";
 import { registerVideoRoutes, recordSolverRun } from "./video/routes";
 import { registerVisionRoutes } from "./vision/routes";
 import { flashcards } from "./routes/flashcards";
@@ -680,6 +681,7 @@ registerAppIntegrityRoutes(app);
 // Betreiber-Dashboard /admin/analytics (DB + PostHog), nur Rolle admin.
 registerAnalyticsRoutes(app, requireAdmin);
 registerFlashcardRoutes(app);
+registerHandNoteRoutes(app);
 // « Als Video erklären » : vidéo explicative sur mesure (script validé + voix).
 registerVideoRoutes(app);
 registerJobRoutes(app);
