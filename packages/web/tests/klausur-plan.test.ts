@@ -151,6 +151,24 @@ describe("le programme est stable et borné", () => {
     expect(vides.map((j) => j.date)).toEqual([]);
   });
 
+  test("l'identifiant nomme le travail, pas le jour", () => {
+    // L'étudiant écrit ses chapitres à la main, donc il les corrigera. Avec un
+    // identifiant date_slot_code, ajouter un chapitre decalerait tout le
+    // calendrier et effacerait TOUTES ses coches. Ici, « la 7e unite de TM3 »
+    // reste la meme ligne, quel que soit le jour ou elle retombe.
+    const avant = buildKlausurPlan([TM3, ELK], REGLAGES);
+    const plus: PlanFach = { ...TM3, chapters: [{ title: "Statik rappel", blocks: 2 }, ...TM3.chapters] };
+    const apres = buildKlausurPlan([plus, ELK], REGLAGES);
+
+    const idsAvant = new Set(avant.jours.flatMap((j) => j.blocs).map((b) => b.id));
+    const communs = apres.jours.flatMap((j) => j.blocs).filter((b) => idsAvant.has(b.id));
+    expect(communs.length).toBeGreaterThan(50);
+    // Le bilan, lui, EST attaché à son samedi : c'est le bilan de cette
+    // semaine-là, pas une unité de travail qu'on retrouverait ailleurs.
+    const travail = avant.jours.flatMap((j) => j.blocs).filter((b) => b.kind !== "bilan");
+    expect(travail.some((b) => b.id.includes("2027-"))).toBe(false);
+  });
+
   test("un jour chômé déclaré reste vide", () => {
     const p = buildKlausurPlan([TM3, ELK], { ...REGLAGES, rest: ["2027-01-06"] });
     expect(jour(p, "2027-01-06").blocs).toHaveLength(0);

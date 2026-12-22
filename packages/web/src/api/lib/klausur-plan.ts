@@ -57,7 +57,15 @@ export interface PlanReglages {
 export type BlocKind = "cours" | "exercices" | "seul" | "altklausur" | "bilan";
 
 export interface PlanBloc {
-  /** Stable d'un calcul à l'autre : c'est la clé de la coche de l'étudiant. */
+  /**
+   * L'identifiant nomme LE TRAVAIL, pas le jour : `<fachId>#<n>`.
+   *
+   * L'étudiant ecrit ses matières et ses chapitres a la main, donc il les
+   * corrigera. Un identifiant qui contiendrait la date (« 2027-01-04_1_TM3 »)
+   * perdrait toutes ses coches des qu'un chapitre est ajoute, parce que tout
+   * le calendrier se decale. Ici, « j'ai fait la 7e unite de TM3 » reste vrai
+   * quel que soit le jour ou elle retombe.
+   */
   id: string;
   date: string;
   slot: string;
@@ -219,7 +227,7 @@ export function buildKlausurPlan(faecher: readonly PlanFach[], reglages: PlanReg
       // Le samedi finit par un bilan : un exercice par matière, sans aide.
       if (dernier && n === reglages.blocksPerDay - 1) {
         blocs.push({
-          id: `${date}_${n + 1}_BILAN`,
+          id: `${date}#bilan`,
           date,
           slot: reglages.slots[n] ?? "",
           fachId: "",
@@ -253,10 +261,11 @@ export function buildKlausurPlan(faecher: readonly PlanFach[], reglages: PlanReg
       if (!choisi) break;
 
       const u = choisi.unites[choisi.i] ?? repriseSuivante(choisi);
+      const rang = choisi.i;
       choisi.i += 1;
       parFach[choisi.fach.id] = (parFach[choisi.fach.id] ?? 0) + 1;
       blocs.push({
-        id: `${date}_${n + 1}_${choisi.fach.code}`,
+        id: `${choisi.fach.id}#${rang}`,
         date,
         slot: reglages.slots[n] ?? "",
         fachId: choisi.fach.id,
