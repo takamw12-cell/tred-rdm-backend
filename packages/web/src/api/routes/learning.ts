@@ -5,10 +5,11 @@ import { ORPCError } from "@orpc/server";
 import { authed } from "../middleware/auth";
 import { USER_LIMITS, userRateBump } from "../middleware/rate-limit";
 import { db } from "../database";
-import { document } from "../database/schema";
+import { document, subject } from "../database/schema";
 import { weakestConcepts, type MasteryDb } from "../lib/concept-mastery";
 import { readLearningStyle } from "../lib/learning-style-store";
 import { MAX_PLAN_CONCEPTS, buildStudyPlan, conceptPages, learnerProfile, searchTerm, type PlanConcept, type PlanDoc } from "../lib/learning-profile";
+import { conceptsFromDocuments } from "../lib/plan-from-subject";
 
 /**
  * « Mein Lernprofil » (2026-11-16) — voir lib/learning-profile.ts.
@@ -47,6 +48,39 @@ async function documentIdsFor(uid: string, term: string): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
+/** Assez de documents pour couvrir un Fach, pas sa bibliotheque entiere. */
+const DOCS_FOR_OUTLINE = 6;
+
+/**
+ * Le plan de qui n'a pas encore d'historique (2026-12-22).
+ *
+ * `weakestConcepts()` est vide pour TOUT nouvel inscrit : la route renvoyait
+ * alors `{ plan: null }`, et la personne qu'il fallait justement retenir ne
+ * voyait rien. On repart donc des chapitres de son polycopie.
+ *
+ * `null` s'il n'a aucun document : on n'invente pas une semaine a partir de
+ * rien, et l'interface propose alors de deposer un cours.
+ */
+async function planFromSubject(uid: string, subjectId: string | undefined) {
+  const scope = subjectId ? and(eq(document.userId, uid), eq(document.subjectId, subjectId)) : eq(document.userId, uid);
+  const docs: PlanDoc[] = await db
+    .select({ id: document.id, title: document.title, kind: document.kind, textContent: document.textContent })
+    .from(document)
+    .where(scope)
+    .orderBy(sql`CASE ${document.kind} WHEN 'vorlesung' THEN 0 WHEN 'uebung' THEN 1 WHEN 'klausur' THEN 3 ELSE 2 END`, desc(document.createdAt))
+    .limit(DOCS_FOR_OUTLINE);
+  if (docs.length === 0) return null;
+
+  // Le nom du Fach sert d'intitule aux taches. On recoupe `userId` : `authed`
+  // dit QUI appelle, pas ce qu'il possede.
+  let topic = "";
+  if (subjectId) {
+    const found = await db.select({ name: subject.name }).from(subject).where(and(eq(subject.id, subjectId), eq(subject.userId, uid))).limit(1);
+    topic = found[0]?.name ?? "";
+  }
+  return buildStudyPlan(conceptsFromDocuments(docs, topic));
+}
+
 export const learning = {
   /**
    * « Erledigt » coché dans le plan d'étude : +0,5 crédit si le concept a bien
@@ -67,12 +101,15 @@ export const learning = {
     }
   }),
 
-  plan: authed.handler(async ({ context }) => {
+  plan: authed.input(z.object({ subjectId: z.string().min(1).max(64) }).partial().optional()).handler(async ({ context, input }) => {
     const uid = context.user.id;
     if ((await userRateBump(uid, USER_LIMITS.studyPlan())).limited) throw new ORPCError("TOO_MANY_REQUESTS", { message: "study_plan_rate" });
 
     const weak = await weakestConcepts(db as unknown as MasteryDb, uid, MAX_PLAN_CONCEPTS);
-    if (weak.length === 0) return { plan: null };
+    if (weak.length === 0) {
+      const depart = await planFromSubject(uid, input?.subjectId);
+      return { plan: depart ? { ...depart, createdAt: Date.now() } : null };
+    }
 
     // 1. Pour chaque concept, les documents du compte qui contiennent son mot le plus long.
     const idsByConcept = await Promise.all(

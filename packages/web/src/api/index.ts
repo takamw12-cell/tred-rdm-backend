@@ -76,6 +76,7 @@ import { registerVideoRoutes, recordSolverRun } from "./video/routes";
 import { registerVisionRoutes } from "./vision/routes";
 import { flashcards } from "./routes/flashcards";
 import { learning } from "./routes/learning";
+import { programme } from "./routes/programme";
 import { examPredictor } from "./routes/exam-predictor";
 import { briefing } from "./routes/briefing";
 import { bumpMastered, type BriefingDb } from "./lib/generate-briefing";
@@ -179,6 +180,7 @@ export const router = {
   courses,
   flashcards,
   learning,
+  programme,
   briefing,
   streak,
   referral: referralRoutes,

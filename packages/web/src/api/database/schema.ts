@@ -1109,3 +1109,81 @@ export const marketingEmailLog = sqliteTable("marketing_email_log", {
   campaign: text("campaign").notNull(),
   sentAt: integer("sent_at", { mode: "timestamp_ms" }).notNull(),
 }, (t) => [index("marketing_email_log_user_idx").on(t.userId)]);
+
+/* ── Le programme guidé jusqu'aux Klausuren (2026-12-22) ──────────────────
+ *
+ * Voir lib/klausur-plan.ts. L'étudiant écrit lui-même ses matières, ses dates
+ * d'examen et ses chapitres ; le calendrier, lui, est CALCULÉ à chaque lecture
+ * et n'est jamais stocké. On ne garde donc que ce qu'il a saisi et ce qu'il a
+ * coché — deux choses qu'aucun recalcul ne peut reconstituer.
+ */
+
+/** Les réglages du programme : un seul par compte. */
+export const studyProgram = sqliteTable(
+  "study_program",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    /** Premier jour, « AAAA-MM-JJ ». Texte et non date : on compare des jours, jamais des instants. */
+    startDate: text("start_date").notNull(),
+    blocksPerDay: integer("blocks_per_day").notNull().default(3),
+    /** Six = lundi au samedi. */
+    daysPerWeek: integer("days_per_week").notNull().default(6),
+    /** JSON : ["08:30","11:15","15:00"]. Une proposition d'horaires, pas une contrainte. */
+    slots: text("slots").notNull().default('["08:30","11:15","15:00"]'),
+    /** JSON : les jours chômés, ["2026-12-25", …]. */
+    rest: text("rest").notNull().default("[]"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("study_program_user_idx").on(t.userId)],
+);
+
+/** Une matière du programme, écrite par l'étudiant. */
+export const studyProgramFach = sqliteTable(
+  "study_program_fach",
+  {
+    id: text("id").primaryKey(),
+    programId: text("program_id").notNull(),
+    userId: text("user_id").notNull(),
+    /** Le Fach TRED correspondant, quand il existe. Facultatif : on ne force
+     *  pas à ranger ses documents avant d'avoir le droit de planifier. */
+    subjectId: text("subject_id"),
+    /** Le sigle de la pastille : « TM3 ». */
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    /** « AAAA-MM-JJ ». */
+    examDate: text("exam_date").notNull(),
+    /** JSON : [{ "title": "Biegung", "blocks": 5 }, …]. */
+    chapters: text("chapters").notNull().default("[]"),
+    position: integer("position").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("study_program_fach_program_idx").on(t.programId, t.position), index("study_program_fach_user_idx").on(t.userId)],
+);
+
+/**
+ * Les blocs cochés. Une ligne par bloc FAIT, pas par bloc prévu : le
+ * calendrier se recalcule, la coche est la seule chose qui se perdrait.
+ *
+ * `blockId` nomme le travail et non le jour (« <fachId>#7 »), donc ajouter un
+ * chapitre décale le calendrier sans effacer une seule coche.
+ */
+export const studyProgramDone = sqliteTable(
+  "study_program_done",
+  {
+    programId: text("program_id").notNull(),
+    blockId: text("block_id").notNull(),
+    userId: text("user_id").notNull(),
+    doneAt: integer("done_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [primaryKey({ columns: [t.programId, t.blockId] }), index("study_program_done_user_idx").on(t.userId)],
+);

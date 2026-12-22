@@ -27,6 +27,9 @@ import {
   semesterShare,
   simulation,
   solverResult,
+  studyProgram,
+  studyProgramDone,
+  studyProgramFach,
   subject,
   usageCounter,
   userAccess,
@@ -96,6 +99,11 @@ export const PERSONAL_DATA_TABLES = [
   // E-mails « Tipps & Neuigkeiten » (2026-11-19) : la preuve du consentement, et ce qui a été envoyé.
   "marketing_consent",
   "marketing_email_log",
+  // « Mein Klausurplan » (2026-12-22) : les matières, les dates d'examen et les
+  // chapitres que l'étudiant a écrits lui-même, et les blocs qu'il a cochés.
+  "study_program",
+  "study_program_fach",
+  "study_program_done",
   // Six tables secondaires oubliées, traitées par lib/gdpr-ancillary.ts
   // (décisions du fondateur du 2026-11-11). Deux sont ANONYMISÉES — le contenu
   // reste, le lien vers le compte disparaît — et quatre sont effacées.
@@ -143,7 +151,7 @@ export async function exportUserData(userId: string) {
   // Tables créées par un script migre-*.mjs : si l'une manque encore sur une
   // base, l'export ne doit pas échouer pour autant.
   const optional = <T>(query: Promise<T[]>): Promise<T[]> => query.catch(() => []);
-  const [karteikarten, erklaervideos, solverErgebnisse, lernstand, briefings, klausurtermine, lerntage, einladungscode, einladungen, meinProfessor, emailEinwilligung, emailVersand, simulationen] = await Promise.all([
+  const [karteikarten, erklaervideos, solverErgebnisse, lernstand, briefings, klausurtermine, lerntage, einladungscode, einladungen, meinProfessor, emailEinwilligung, emailVersand, simulationen, klausurplan, klausurplanFaecher, klausurplanErledigt] = await Promise.all([
     optional(db.select().from(flashcard).where(eq(flashcard.userId, userId))),
     optional(db.select().from(generatedVideo).where(eq(generatedVideo.userId, userId))),
     optional(db.select().from(solverResult).where(eq(solverResult.userId, userId))),
@@ -158,6 +166,9 @@ export async function exportUserData(userId: string) {
     optional(db.select().from(marketingConsent).where(eq(marketingConsent.userId, userId))),
     optional(db.select().from(marketingEmailLog).where(eq(marketingEmailLog.userId, userId))),
     optional(db.select().from(simulation).where(eq(simulation.userId, userId))),
+    optional(db.select().from(studyProgram).where(eq(studyProgram.userId, userId))),
+    optional(db.select().from(studyProgramFach).where(eq(studyProgramFach.userId, userId))),
+    optional(db.select().from(studyProgramDone).where(eq(studyProgramDone.userId, userId))),
   ]);
 
   const nebentabellen = await exportAncillaryData(db, userId);
@@ -225,6 +236,9 @@ export async function exportUserData(userId: string) {
     erklaervideos,
     solverErgebnisse,
     simulationen,
+    klausurplan: klausurplan[0] ?? null,
+    klausurplanFaecher,
+    klausurplanErledigt,
     ...nebentabellen,
     semester: semesters,
     dokumente: documents.map((d) => ({
@@ -337,6 +351,15 @@ export async function deleteUserData(userId: string): Promise<DeletionReport> {
   );
   await step("solver_result", () =>
     db.delete(solverResult).where(eq(solverResult.userId, userId)),
+  );
+  await step("study_program_done", () =>
+    db.delete(studyProgramDone).where(eq(studyProgramDone.userId, userId)),
+  );
+  await step("study_program_fach", () =>
+    db.delete(studyProgramFach).where(eq(studyProgramFach.userId, userId)),
+  );
+  await step("study_program", () =>
+    db.delete(studyProgram).where(eq(studyProgram.userId, userId)),
   );
   await step("simulation", () => db.delete(simulation).where(eq(simulation.userId, userId)));
   await step("concept_mastery", () =>
