@@ -91,6 +91,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates \
       python3 \
       python3-venv \
+      python3-dev \
+      ffmpeg \
+      libcairo2 \
+      libcairo2-dev \
+      pkg-config \
+      build-essential \
  && rm -rf /var/lib/apt/lists/*
 
 # SymPy, pour la vérification symbolique (pastille « Mit SymPy geprüft ») :
@@ -101,6 +107,28 @@ COPY packages/web/src/api/sympy/requirements.txt /tmp/sympy-requirements.txt
 RUN python3 -m venv /opt/sympy \
  && /opt/sympy/bin/pip install --no-cache-dir --disable-pip-version-check -r /tmp/sympy-requirements.txt \
  && rm /tmp/sympy-requirements.txt
+
+# « Als Video erklären » — le moteur de dessin (api/video-engine/).
+#
+# Même principe que SymPy : un environnement Python à part, dans
+# /opt/video-engine, aux versions exactes de requirements.txt. C'est CE chemin
+# que lib/video-engine.ts cherche (`IMAGE_PYTHON = /opt/video-engine/bin/python`)
+# quand `VIDEO_ENGINE_PYTHON` n'est pas posée. Sans lui, `drawnVideoReady()`
+# répond false et TRED n'a tout simplement pas de vidéo dessinée — c'est l'état
+# de la production jusqu'ici.
+#
+# Ce que ça coûte : pycairo n'a pas de roue Linux et se compile, d'où
+# libcairo2-dev, pkg-config et build-essential ci-dessus ; skia-python,
+# matplotlib et numpy pèsent lourd. Compter 600 Mo à 1 Go de plus et plusieurs
+# minutes de construction. Pour revenir en arrière, retirer ce bloc : le reste
+# de l'image ne dépend de rien ici.
+COPY packages/web/src/api/video-engine/requirements.txt /tmp/video-requirements.txt
+RUN python3 -m venv /opt/video-engine \
+ && /opt/video-engine/bin/pip install --no-cache-dir --disable-pip-version-check -r /tmp/video-requirements.txt \
+ && rm /tmp/video-requirements.txt \
+ && /opt/video-engine/bin/python -c "import cairo, skia, matplotlib, numpy, handanim, buttery; print('moteur video complet')" \
+ && command -v ffmpeg > /dev/null \
+ && echo "chaine video complete"
 
 # Vérification à la construction, pas à la première question d'un étudiant.
 # Une image sans circuitikz doit échouer ICI, où on la regarde, et non six
