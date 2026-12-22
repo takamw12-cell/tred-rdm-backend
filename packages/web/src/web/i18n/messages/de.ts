@@ -45,6 +45,7 @@ export const de = {
     claim: "Dein Kurs. Dein Tempo.",
   },
   nav: {
+    programme: "Klausurplan",
     hideMenu: "Menü einklappen",
     showMenu: "Menü einblenden",
     dashboard: "Dashboard",

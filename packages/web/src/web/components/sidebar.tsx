@@ -14,8 +14,7 @@ import {
   MessageSquareText,
   GalleryVerticalEnd,
   Box,
-  Gamepad2,
-} from "lucide-react";
+  Gamepad2, CalendarDays } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -31,6 +30,9 @@ import { useFeedbackUi } from "@/stores/feedback";
 
 export const navItems = [
   { to: "/dashboard", icon: LayoutDashboard, key: "nav.dashboard" },
+  // Juste apres le tableau de bord : c'est la premiere chose a faire quand on
+  // arrive, et la seule qui dise quoi travailler AUJOURD'HUI.
+  { to: "/programme", icon: CalendarDays, key: "nav.programme" },
   { to: "/chat", icon: MessagesSquare, key: "nav.chat" },
   { to: "/dictionary", icon: BookMarked, key: "nav.dictionary" },
   { to: "/dna", icon: Network, key: "nav.dna" },

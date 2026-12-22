@@ -8,8 +8,7 @@ import {
   PanelLeftOpen,
   X,
   Search,
-  Eye,
-} from "lucide-react";
+  Eye, CalendarDays } from "lucide-react";
 import { SidebarContent } from "@/components/sidebar";
 import { OnboardingGuide } from "@/components/onboarding-guide";
 import { cn } from "@/lib/utils";
@@ -298,6 +297,7 @@ function BottomNav() {
 
   const items = [
     { to: "/dashboard", icon: LayoutGrid, key: "nav.dashboard" },
+    { to: "/programme", icon: CalendarDays, key: "nav.programme" },
     { to: "/chat", icon: MessagesSquare, key: "nav.chat" },
     { to: "/exercises", icon: PenSquare, key: "nav.exercises" },
   ] as const;

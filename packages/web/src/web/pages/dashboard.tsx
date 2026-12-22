@@ -19,8 +19,7 @@ import {
   Trash2,
   ArrowRight,
   Loader2,
-  Eye,
-} from "lucide-react";
+  Eye, CalendarDays } from "lucide-react";
 import { FlipDeck } from "@/components/flip-deck";
 import { PageContainer, Reveal } from "@/components/page";
 import { Card, CardContent } from "@/components/ui/card";
@@ -237,6 +236,7 @@ export default function DashboardPage() {
   }, [locale]);
 
   const quick = [
+    { to: "/programme", icon: CalendarDays, key: "nav.programme" },
     { to: "/chat", icon: MessagesSquare, key: "nav.chat" },
     { to: "/dictionary", icon: BookMarked, key: "nav.dictionary" },
     { to: "/dna", icon: Network, key: "nav.dna" },

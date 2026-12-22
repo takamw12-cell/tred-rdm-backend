@@ -46,6 +46,7 @@ export const en: Messages = {
     claim: "Your course. Your pace.",
   },
   nav: {
+    programme: "Exam plan",
     hideMenu: "Collapse menu",
     showMenu: "Show menu",
     dashboard: "Dashboard",
