@@ -73,6 +73,7 @@ import { mailCanReachAnyone } from "./lib/mail";
 import { registerAnalyticsRoutes } from "./analytics/routes";
 import { registerFlashcardRoutes } from "./flashcards/routes";
 import { registerHandNoteRoutes } from "./handnote/routes";
+import { registerCourseVideoRoutes } from "./videos/routes";
 import { registerVideoRoutes, recordSolverRun } from "./video/routes";
 import { registerVisionRoutes } from "./vision/routes";
 import { flashcards } from "./routes/flashcards";
@@ -317,6 +318,9 @@ app.use("/api/documents/citations/*", rateLimitMiddleware({ limit: 60, scope: "c
 app.use("/api/documents/upload-batch", rateLimitMiddleware({ limit: 4, scope: "upload-batch", windowMs: 5 * 60_000 }));
 // Médias du Hörsaal (administrateur seulement) : jusqu'à 200 Mo par envoi.
 app.use("/api/storage/upload", rateLimitMiddleware({ limit: 10, scope: "storage-upload", windowMs: 5 * 60_000 }));
+// Vidéos de cours (api/videos/routes.ts) et copie depuis 9/9 : rafales bornées.
+app.use("/api/videos/upload", rateLimitMiddleware({ limit: 20, scope: "video-upload", windowMs: 5 * 60_000 }));
+app.use("/api/import-9sur9", rateLimitMiddleware({ limit: 20, scope: "import-9sur9", windowMs: 5 * 60_000 }));
 // « Als Video erklären » : rafales bornées ici ; la limite par compte
 // (5 vidéos par jour) est dans la route, une fois la session vérifiée.
 app.use("/api/video/generate", rateLimitMiddleware({ limit: 5, scope: "video" }));
@@ -682,6 +686,7 @@ registerAppIntegrityRoutes(app);
 registerAnalyticsRoutes(app, requireAdmin);
 registerFlashcardRoutes(app);
 registerHandNoteRoutes(app);
+registerCourseVideoRoutes(app);
 // « Als Video erklären » : vidéo explicative sur mesure (script validé + voix).
 registerVideoRoutes(app);
 registerJobRoutes(app);

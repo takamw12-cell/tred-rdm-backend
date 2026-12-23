@@ -1187,3 +1187,37 @@ export const studyProgramDone = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.programId, t.blockId] }), index("study_program_done_user_idx").on(t.userId)],
 );
+
+// ── Vidéos de cours, rangées par Fach et par chapitre ─────────────────────
+//
+// Demande du fondateur (22 déc. 2026) : les vidéos de son app de révision 9/9
+// dans TRED, et la même fonction pour tous les étudiants. Le fichier vit dans
+// le stockage des documents (S3_BUCKET, clé `videos/<compte>/…`) ; la ligne
+// dit où le ranger. `source` = « upload » (déposée dans TRED) ou « 9sur9 »
+// (copiée depuis 9/9, `sourceId` = le nom du fichier là-bas : la copie
+// suivante la reconnaît et ne la refait pas).
+// Table créée à la première lecture si elle manque (lib/course-video-table.ts).
+export const courseVideo = sqliteTable(
+  "course_video",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    subjectId: text("subject_id"),
+    chapter: text("chapter").notNull().default(""),
+    title: text("title").notNull(),
+    fileKey: text("file_key").notNull(),
+    size: integer("size").notNull().default(0),
+    position: integer("position").notNull().default(0),
+    source: text("source").notNull().default("upload"),
+    sourceId: text("source_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    index("course_video_user_idx").on(t.userId, t.subjectId),
+    index("course_video_source_idx").on(t.userId, t.source, t.sourceId),
+  ],
+);
+
+export type CourseVideo = typeof courseVideo.$inferSelect;
