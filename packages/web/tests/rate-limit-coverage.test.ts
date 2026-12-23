@@ -66,7 +66,7 @@ const burst = burstLimited(INDEX);
 
 describe("routes d'import et de génération vidéo : toutes limitées", () => {
   test("le test voit bien les routes concernées", () => {
-    expect(costly.map((r) => r.path).sort()).toEqual(["/api/agent/video", "/api/documents/upload", "/api/documents/upload-batch", "/api/storage/upload", "/api/video/generate"]);
+    expect(costly.map((r) => r.path).sort()).toEqual(["/api/agent/video", "/api/documents/upload", "/api/documents/upload-batch", "/api/storage/upload", "/api/video/generate", "/api/videos/upload"]);
   });
 
   test.each(costly.map((r) => [r.path, r] as const))("%s : limite de rafale (middleware)", (path) => {

@@ -13,6 +13,7 @@ import {
   Sigma,
   MessageSquareText,
   GalleryVerticalEnd,
+  Clapperboard,
   Box,
   Gamepad2, CalendarDays } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -37,6 +38,7 @@ export const navItems = [
   { to: "/dictionary", icon: BookMarked, key: "nav.dictionary" },
   { to: "/dna", icon: Network, key: "nav.dna" },
   { to: "/flashcards", icon: GalleryVerticalEnd, key: "nav.flashcards" },
+  { to: "/videos", icon: Clapperboard, key: "nav.videos" },
   { to: "/explorer", icon: Box, key: "nav.explorer" },
   { to: "/arcade", icon: Gamepad2, key: "nav.arcade" },
   { to: "/exercises", icon: PenSquare, key: "nav.exercises" },

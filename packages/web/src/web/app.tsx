@@ -62,6 +62,7 @@ const DictionaryPage = lazyPage(() => import("./pages/dictionary"));
 const DnaPage = lazyPage(() => import("./pages/dna"));
 const ExercisesPage = lazyPage(() => import("./pages/exercises"));
 const FlashcardsPage = lazyPage(() => import("./pages/flashcards"));
+const VideosPage = lazyPage(() => import("./pages/videos"));
 // Explorateur 3D : Three.js ne se charge qu'à l'ouverture de cette page.
 const ExplorerPage = lazyPage(() => import("./pages/explorer"));
 // Mini-jeu : Phaser ne se charge qu'à l'ouverture de cette page.
@@ -138,6 +139,8 @@ function AuthedApp() {
             <Route path="/programme" component={ProgrammePage} />
             <Route path="/exercises" component={ExercisesPage} />
             <Route path="/flashcards" component={FlashcardsPage} />
+            {/* Vidéos de cours par Fach et chapitre, et la copie depuis 9/9 (api/videos/routes.ts). */}
+            <Route path="/videos" component={VideosPage} />
             <Route path="/explorer" component={ExplorerPage} />
             <Route path="/minigame" component={MiniGamePage} />
             <Route path="/fall-check" component={FallCheckPage} />
