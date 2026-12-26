@@ -105,7 +105,7 @@ import { selectRelevantContext } from "./lib/retrieval";
 import { chercherDansDocuments } from "./lib/document-search";
 import { searchYoutube, youtubeConfigured } from "./lib/youtube";
 import { writeVideoQuery } from "./lib/video-query";
-import { freeVoiceLanguages, storyVideoReady } from "./lib/free-voice";
+import { storyVideoReady, storyVoiceLanguages } from "./lib/story-voice";
 import { drawnVideoReady } from "./lib/video-engine";
 import { finalizeQuiz, quizContext, quizModelSchema, quizRequestSchema, quizSystemPrompt } from "./lib/quiz";
 import { challengeModelSchema, challengePrompt, challengeRequestSchema, challengeSystemPrompt, excerptFor, groundChallenge, type ChallengeMode, type ChallengeQuestion } from "./lib/doc-challenge";
@@ -640,8 +640,8 @@ app.get("/api/config", (c) =>
       explainerVideo: Boolean(process.env.ANTHROPIC_API_KEY),
       /** Le moteur de dessin est installé : l'interface propose « tableau blanc » ou « cinématique ». */
       drawnVideo: drawnVideoReady(),
-      /** Vidéos conte : les langues que la voix gratuite du serveur sait dire. Vide : l'ancien format. */
-      storyVoices: storyVideoReady() ? freeVoiceLanguages() : [],
+      /** Vidéos conte : les langues que la voix du conte sait dire. Vide : l'ancien format. */
+      storyVoices: storyVideoReady() ? storyVoiceLanguages() : [],
       quiz: Boolean(process.env.ANTHROPIC_API_KEY),
       /** Génération de Karteikarten par l'IA (la révision marche sans clé). */
       flashcards: Boolean(process.env.ANTHROPIC_API_KEY),

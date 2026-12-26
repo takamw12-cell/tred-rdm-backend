@@ -102,7 +102,7 @@ export default function LoginPage() {
             // session et mène ici.
             callbackURL: "/dashboard",
             // D'où vient cette inscription (lien de campagne) : rangé sur le compte.
-            fetchOptions: { headers: { ...utmHeaders(), ...(marketing ? { "x-tred-marketing": "1", "x-tred-locale": locale } : {}) } },
+            fetchOptions: { headers: { ...utmHeaders(), "x-tred-locale": locale, ...(marketing ? { "x-tred-marketing": "1" } : {}) } },
           })
         : await authClient.signIn.email({ email, password, callbackURL: "/dashboard" });
       if (res.error) {

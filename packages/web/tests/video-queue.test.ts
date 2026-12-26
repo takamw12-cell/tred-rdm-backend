@@ -37,6 +37,9 @@ describe("file « generate-video »", () => {
     const run = PIPELINE.slice(PIPELINE.indexOf("export async function runPipeline"), PIPELINE.indexOf("export function runPipelineInline"));
     expect(run).not.toContain("failVideo(");
     expect(WORKER).toContain("if (job && final) void failVideo(job.data.id, videoErrorCode(err.message))");
+    // Une vidéo ratée rend les crédits, après la dernière reprise seulement.
+    expect(WORKER).toContain("if (job && final) void refundVideo(job.data)");
+    expect(run).not.toContain("refundVideo(");
   });
 
   test("une reprise ne repaie ni le script ni le plafond de caractères", () => {

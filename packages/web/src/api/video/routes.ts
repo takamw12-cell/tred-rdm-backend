@@ -1,14 +1,14 @@
-import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { and, desc, eq, gt } from "drizzle-orm";
 import type { Hono } from "hono";
 import { auth } from "../auth";
 import { elevenLabsConfigured, resolvePremiumVoice } from "../avatar/elevenlabs";
 import { db } from "../database";
 import { document, generatedVideo, solverResult } from "../database/schema";
-import { freeVoiceLanguages, storyVideoReady } from "../lib/free-voice";
+import { storyVideoReady, storyVoiceLanguages } from "../lib/story-voice";
 import { LANGUAGES } from "../lib/languages";
-import { MEDIA_BUCKET, mediaClient, mediaStorageConfigured } from "../lib/media-storage";
-import { consume, quotaError, tokenCapError, withinTokenCap } from "../lib/plan";
+import { mediaStorageConfigured } from "../lib/media-storage";
+import { openMedia } from "../lib/media-range";
+import { consume, CREDIT_COST, quotaError, tokenCapError, withinTokenCap } from "../lib/plan";
 import { queueConfigured, queueReady, videoQueue, type VideoJobData } from "../lib/queue";
 import { readProfessor } from "../lib/professor-store";
 import { selectRelevantContext } from "../lib/retrieval";
@@ -113,7 +113,7 @@ export function registerVideoRoutes(app: Hono) {
     if (!session) return c.json({ error: "UNAUTHORIZED" }, 401);
     // La voix : ElevenLabs, ou Edge-TTS si le fondateur l'a choisi et que le moteur est installé.
     const edge = voiceProvider() === "edge";
-    // La vidéo conte parle avec la voix gratuite du serveur : aucune clé de voix.
+    // La vidéo conte a sa propre voix (lib/story-voice.ts), la même pour tous.
     const story = storyVideoReady();
     if (!process.env.ANTHROPIC_API_KEY || !(story || edge || elevenLabsConfigured()) || !mediaStorageConfigured()) {
       return c.json({ error: "not_configured" }, 503);
@@ -125,16 +125,16 @@ export function registerVideoRoutes(app: Hono) {
     // La langue de l'étudiant, exactement : jamais de repli silencieux sur l'allemand.
     const language = parsed.data.language.trim().toLowerCase().split("-")[0]!;
     if (!LANGUAGES[language]) return c.json({ error: "unsupported_language" }, 400);
-    // Deux langues : la voix et les écrits. Pas de voix gratuite dans cette langue : on le dit, sans en changer.
+    // Deux langues : la voix et les écrits. Pas de voix dans cette langue : on le dit, sans en changer.
     const textLanguage = (parsed.data.textLanguage ?? language).trim().toLowerCase().split("-")[0]!;
     if (!LANGUAGES[textLanguage]) return c.json({ error: "unsupported_language" }, 400);
-    if (story && !freeVoiceLanguages().includes(language)) return c.json({ error: "unsupported_voice" }, 400);
+    if (story && !storyVoiceLanguages().includes(language)) return c.json({ error: "unsupported_voice" }, 400);
     // Un style demandé sans moteur de dessin : la vidéo classique, pas une erreur.
     const req: VideoRequest = { ...parsed.data, language, textLanguage, style: !story && parsed.data.style && drawnVideoReady() ? parsed.data.style : null };
 
     // Le professeur de la vidéo (sa voix, son hologramme) : celui que l'étudiant a choisi.
     const professor = req.professor ?? (await readProfessor(uid));
-    const voiceId = story ? "piper" : edge ? (edgeVoiceFor(language) ?? "") : voiceFor(language, professor);
+    const voiceId = story ? "story" : edge ? (edgeVoiceFor(language) ?? "") : voiceFor(language, professor);
     if (!voiceId) return c.json({ error: edge ? "unsupported_language" : "not_configured" }, edge ? 400 : 503);
 
     // Les mêmes documents que le chat : les miens, et ceux partagés dans mes cours.
@@ -182,7 +182,7 @@ export function registerVideoRoutes(app: Hono) {
     // Avec la file (REDIS_URL) : un travail « generate-video », traité par le
     // worker et repris 2 fois en cas de panne passagère. Sans elle, ou si
     // Redis ne répond pas : le pipeline tourne ici, après la réponse.
-    const job: VideoJobData = { id, userId: uid, req, sources, voiceId, professor };
+    const job: VideoJobData = { id, userId: uid, req, sources, voiceId, professor, charged: quota.source === "credits" ? CREDIT_COST.video : 0 };
     let queued = false;
     if (queueReady()) {
       try {
@@ -267,20 +267,7 @@ export function registerVideoRoutes(app: Hono) {
       .from(generatedVideo)
       .where(and(eq(generatedVideo.id, id), eq(generatedVideo.userId, session.user.id)));
     if (!row?.audioKey) return c.json({ error: "not found" }, 404);
-    try {
-      const obj = await mediaClient.send(new GetObjectCommand({ Bucket: MEDIA_BUCKET, Key: row.audioKey }));
-      if (!obj.Body) return c.json({ error: "not found" }, 404);
-      return new Response(obj.Body.transformToWebStream(), {
-        headers: {
-          "Content-Type": "audio/mpeg",
-          ...(obj.ContentLength ? { "Content-Length": String(obj.ContentLength) } : {}),
-          "Cache-Control": "private, max-age=86400",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
-    } catch {
-      return c.json({ error: "not found" }, 404);
-    }
+    return openMedia(c.req.header("range"), row.audioKey, "audio/mpeg");
   });
 
   // Les sous-titres de la vidéo dessinée (WebVTT), refaits à partir des mots horodatés.
@@ -310,27 +297,7 @@ export function registerVideoRoutes(app: Hono) {
       .from(generatedVideo)
       .where(and(eq(generatedVideo.id, id), eq(generatedVideo.userId, session.user.id)));
     if (!row?.videoKey) return c.json({ error: "not found" }, 404);
-    const asked = c.req.header("range");
-    const range = asked && /^bytes=\d*-\d*$/.test(asked) && asked !== "bytes=-" ? asked : undefined;
-    try {
-      const obj = await mediaClient.send(new GetObjectCommand({ Bucket: MEDIA_BUCKET, Key: row.videoKey, ...(range ? { Range: range } : {}) }));
-      if (!obj.Body) return c.json({ error: "not found" }, 404);
-      return new Response(obj.Body.transformToWebStream(), {
-        status: range && obj.ContentRange ? 206 : 200,
-        headers: {
-          "Content-Type": "video/mp4",
-          "Accept-Ranges": "bytes",
-          ...(obj.ContentLength ? { "Content-Length": String(obj.ContentLength) } : {}),
-          ...(range && obj.ContentRange ? { "Content-Range": obj.ContentRange } : {}),
-          "Cache-Control": "private, max-age=86400",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
-    } catch (err) {
-      // Une plage hors du fichier : le stockage répond 416, on le relaie.
-      if ((err as { name?: string }).name === "InvalidRange") return c.body(null, 416);
-      return c.json({ error: "not found" }, 404);
-    }
+    return openMedia(c.req.header("range"), row.videoKey, "video/mp4");
   });
 
   app.post("/api/video/:id/save", async (c) => {

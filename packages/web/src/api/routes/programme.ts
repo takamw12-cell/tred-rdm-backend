@@ -6,7 +6,7 @@ import { db } from "../database";
 import { document, studyProgram, studyProgramDone, studyProgramFach, subject } from "../database/schema";
 import { buildKlausurPlan, ETAPES_DU_BLOC, type PlanFach, type PlanReglages } from "../lib/klausur-plan";
 import { isMissingTable } from "../lib/db-missing-table";
-import { chaptersInside, suggestChapters, type SuggestDoc } from "../lib/programme-suggest";
+import { chaptersInside, cleanFileTitle, suggestChapters, UNSORTED, type SuggestDoc } from "../lib/programme-suggest";
 
 /**
  * « Mein Klausurplan » (2026-12-22) — voir lib/klausur-plan.ts.
@@ -172,9 +172,13 @@ export const programme = {
       : new Set<string | null>();
 
     const parFach = new Map<string, SuggestDoc[]>();
-    for (const d of docs) if (d.subjectId) parFach.set(d.subjectId, [...(parFach.get(d.subjectId) ?? []), { id: d.id, title: d.title, pageCount: d.pageCount ?? 0, head: d.head ?? "" }]);
+    for (const d of docs) parFach.set(d.subjectId ?? UNSORTED, [...(parFach.get(d.subjectId ?? UNSORTED) ?? []), { id: d.id, title: d.title, pageCount: d.pageCount ?? 0, head: d.head ?? "" }]);
 
     const libres = faecher.filter((f) => !deja.has(f.id)).slice(0, MAX_FAECHER);
+    // Un nouvel etudiant n'a encore rien range : ses cours forment une matiere
+    // qu'il nomme lui-meme. Sans cela, sa page « programme » restait vide.
+    const nonRanges = parFach.get(UNSORTED) ?? [];
+    if (nonRanges.length && !deja.has(null) && libres.length < MAX_FAECHER) libres.push({ id: UNSORTED, name: nonRanges.length === 1 ? cleanFileTitle(nonRanges[0]!.title) : "" });
     return Promise.all(
       libres.map(async (f) => {
         const siens = parFach.get(f.id) ?? [];
@@ -214,14 +218,15 @@ export const programme = {
     )
     .handler(async ({ context, input }) => {
       const uid = context.user.id;
-      const ids = [...new Set(input.faecher.map((f) => f.subjectId))];
+      const demandes = new Set(input.faecher.map((f) => f.subjectId));
+      const ids = [...demandes].filter((id) => id !== UNSORTED);
       // `authed` dit QUI appelle, pas ce qu'il possede.
-      const siens = await db.select({ id: subject.id }).from(subject).where(and(eq(subject.userId, uid), inArray(subject.id, ids)));
-      if (siens.length !== ids.length || ids.length !== input.faecher.length) throw new ORPCError("BAD_REQUEST", { message: "unknown_subject" });
+      const siens = ids.length ? await db.select({ id: subject.id }).from(subject).where(and(eq(subject.userId, uid), inArray(subject.id, ids))) : [];
+      if (siens.length !== ids.length || demandes.size !== input.faecher.length) throw new ORPCError("BAD_REQUEST", { message: "unknown_subject" });
 
       const existant = await programmeDe(uid);
       const deja = existant ? await db.select({ subjectId: studyProgramFach.subjectId }).from(studyProgramFach).where(eq(studyProgramFach.programId, existant.id)) : [];
-      const connus = new Set(deja.map((f) => f.subjectId));
+      const connus = new Set(deja.map((f) => f.subjectId ?? UNSORTED));
       const nouveaux = input.faecher.filter((f) => !connus.has(f.subjectId));
       if (deja.length + nouveaux.length > MAX_FAECHER) throw new ORPCError("BAD_REQUEST", { message: "too_many_faecher" });
 
@@ -242,7 +247,7 @@ export const programme = {
             });
           if (nouveaux.length)
             await tx.insert(studyProgramFach).values(
-              nouveaux.map((f, i) => ({ id: crypto.randomUUID(), programId, userId: uid, subjectId: f.subjectId, code: f.code, name: f.name, examDate: f.examDate, chapters: JSON.stringify(f.chapters), position: deja.length + i })),
+              nouveaux.map((f, i) => ({ id: crypto.randomUUID(), programId, userId: uid, subjectId: f.subjectId === UNSORTED ? null : f.subjectId, code: f.code, name: f.name, examDate: f.examDate, chapters: JSON.stringify(f.chapters), position: deja.length + i })),
             );
         })
         .catch(refuserSiPasMigre);

@@ -19,6 +19,9 @@ import { chapterOutline } from "./plan-from-subject";
  * du fichier nettoyé, sinon « Kapitel n ».
  */
 
+/** La « matière » des cours pas encore rangés : aucune ligne en base, le programme garde `subjectId` vide. */
+export const UNSORTED = "none";
+
 export interface SuggestDoc {
   id: string;
   title: string;

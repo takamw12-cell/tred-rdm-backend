@@ -1081,6 +1081,8 @@ export const de = {
     shared: "Im Kurs geteilt",
   },
   quota: {
+    lowCredits: "Du hast noch {count} Credits. Eine Frage kostet 1 Credit, ein Video 5.",
+    noCredits: "Du hast keine Credits mehr.",
     nearLimit: "Noch {count} von {limit} Fragen diesen Monat.",
     payingFromCredits:
       "Dein Monatskontingent ist aufgebraucht. Weitere Fragen werden aus deinem Guthaben bezahlt — noch {count}.",
@@ -1649,6 +1651,7 @@ export const de = {
     importFailed: "Übernahme fehlgeschlagen. Versuch es später.",
   },
   suggest: {
+    subjectName: "Name des Fachs",
     title: "Dein Plan ist fast fertig",
     text: "TRED hat deine Unterlagen gelesen. Gib das Datum jeder Klausur an und klicke auf den Knopf.",
     chapters: "{n} Kapitel · etwa {h} Std.",

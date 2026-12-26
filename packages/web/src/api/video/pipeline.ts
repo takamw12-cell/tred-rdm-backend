@@ -9,7 +9,8 @@ import { generatedVideo } from "../database/schema";
 import { PRIMARY_MODEL, STORY_MODEL } from "../lib/ai-models";
 import type { BeamDiagramPayload } from "../lib/beam-tool";
 import { buildContePrompt, checkConte, conteLines, conteSchema, type ConteFilm, type ConteTiming } from "../lib/conte";
-import { speakFree, storyVideoReady } from "../lib/free-voice";
+import { grantCredits } from "../lib/credits";
+import { speakStory, storyVideoReady } from "../lib/story-voice";
 import { LANGUAGES } from "../lib/languages";
 import { MEDIA_BUCKET, mediaClient } from "../lib/media-storage";
 import { addOutputTokens } from "../lib/plan";
@@ -47,9 +48,9 @@ import { reserveChars } from "../tts/budget";
  * échoue, la vidéo reste disponible dans le lecteur classique : l'étudiant ne
  * perd jamais sa vidéo pour une panne de rendu.
  *
- * Vidéo CONTE (dès que la voix gratuite est installée — lib/free-voice.ts) :
+ * Vidéo CONTE (dès qu'une voix est là — lib/story-voice.ts) :
  * elle remplace les deux formes ci-dessus. Une histoire et ses dessins (un
- * appel au modèle, lib/conte.ts), la voix par Piper sur notre serveur, et le
+ * appel au modèle, lib/conte.ts), la voix de Victoria, et le
  * navigateur joue le film : pas de rendu, pas de MP4.
  *
  * Deux façons de le lancer, même code :
@@ -64,7 +65,7 @@ import { reserveChars } from "../tts/budget";
 export type StoredScript = { scenes: ValidatedScene[]; words: VoiceWord[]; sceneStartsMs: number[]; professor?: string; beam?: BeamDiagramPayload | null; backdrop?: string | null; style?: DrawStyle | null; conte?: StoredConte | null };
 
 /** Un film conte prêt à jouer : l'histoire, ses instants, et la langue des écrits. */
-export type StoredConte = { film: ConteFilm; timing: ConteTiming[]; textLanguage: string };
+export type StoredConte = { film: ConteFilm; timing: ConteTiming[]; textLanguage: string; voice?: "victoria" | "piper" };
 
 /** Le script quand la vidéo est dessinée : chaque scène porte en plus son croquis. */
 const drawnScriptSchema = videoScriptSchema.extend({ scenes: z.array(videoSceneSchema.extend({ sketch: sketchField })) });
@@ -103,6 +104,12 @@ export const setVideoStatus = (id: string, patch: Partial<typeof generatedVideo.
   db.update(generatedVideo).set(patch).where(eq(generatedVideo.id, id));
 
 export const failVideo = (id: string, error: VideoError) => setVideoStatus(id, { status: "failed", error });
+
+/** Une vidéo ratée ne se paie pas. Une seule fois par vidéo : l'identifiant de l'écriture est fixe. */
+export async function refundVideo(job: Pick<VideoJobData, "id" | "userId" | "charged">): Promise<void> {
+  if (!job.charged) return;
+  await grantCredits({ userId: job.userId, amount: job.charged, transactionId: `refund:${job.id}`, description: "Video fehlgeschlagen – Credits zurück", type: "refund" });
+}
 
 /**
  * Le script validé, gardé dans la ligne entre deux essais : si la voix échoue,
@@ -245,15 +252,16 @@ async function writeConte(job: VideoJobData): Promise<ConteFilm> {
   }
 }
 
-/** La vidéo conte : histoire → voix gratuite → stockage. Le navigateur la joue. */
+/** La vidéo conte : histoire → voix → stockage. Le navigateur la joue. */
 async function runConte(job: VideoJobData): Promise<void> {
   const { id, userId, req } = job;
   const film = (await readConteDraft(id)) ?? (await writeConte(job));
   await setVideoStatus(id, { status: "voice", title: film.title.slice(0, 200), script: JSON.stringify({ conteDraft: film }) });
   let audio: Uint8Array;
   let timing: ConteTiming[];
+  let voice: StoredConte["voice"];
   try {
-    ({ audio, timing } = await speakFree(conteLines(film), req.language));
+    ({ audio, timing, voice } = await speakStory(conteLines(film), req.language));
     if (audio.byteLength === 0) throw new Error("audio vide");
   } catch (err) {
     console.error(`[video] ${id} : voix`, (err as Error).message?.slice(0, 300));
@@ -268,7 +276,7 @@ async function runConte(job: VideoJobData): Promise<void> {
   }
   const words = timing.flatMap((l) => l.words);
   const durationMs = videoDurationMs(words);
-  const stored: StoredScript = { scenes: [], words, sceneStartsMs: [], conte: { film, timing, textLanguage: req.textLanguage ?? req.language } };
+  const stored: StoredScript = { scenes: [], words, sceneStartsMs: [], conte: { film, timing, textLanguage: req.textLanguage ?? req.language, voice } };
   await setVideoStatus(id, { status: "done", script: JSON.stringify(stored), audioKey, durationMs });
   console.log(`[video] ${id} : conte prêt, ${film.scenes.length} scènes, ${Math.round(durationMs / 1000)} s, voix ${req.language}, écrits ${req.textLanguage ?? req.language}`);
 }
@@ -374,5 +382,6 @@ export function runPipelineInline(job: VideoJobData): void {
     // Un refus prévu (limite du jour) n'est pas une panne ; tout le reste part dans Sentry.
     if (code !== "daily_limit") captureServerError(err, { feature: "video_generation", userId: job.userId, action: "video pipeline", tags: { code } });
     await failVideo(job.id, code).catch(() => {});
+    await refundVideo(job).catch((e) => console.error(`[video] ${job.id} : crédits non rendus`, (e as Error).message?.slice(0, 200)));
   });
 }

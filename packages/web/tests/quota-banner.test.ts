@@ -21,6 +21,7 @@ function bandeau(
   monthlyLimit: number,
   purchasedCredits: number,
 ): Etat {
+  if (monthlyLimit <= 0) return purchasedCredits > 4 ? "rien" : purchasedCredits > 0 ? "credits" : "vide";
   if (monthlyRemaining <= 0 && purchasedCredits > 0) return "credits";
   if (monthlyRemaining <= 0 && purchasedCredits <= 0) return "vide";
   const proche = monthlyLimit > 0 && monthlyRemaining / monthlyLimit <= SEUIL;
@@ -75,8 +76,10 @@ describe("le forfait payant (500 questions)", () => {
 });
 
 describe("les cas dégénérés ne doivent rien casser", () => {
-  test("une limite nulle ne déclenche pas de division par zéro", () => {
-    expect(bandeau(3, 0, 0)).toBe("rien");
+  test("un compte neuf (sans forfait, 10 crédits) ne voit aucun message", () => {
+    expect(bandeau(0, 0, 10)).toBe("rien");
+    expect(bandeau(0, 0, 4)).toBe("credits");
+    expect(bandeau(0, 0, 0)).toBe("vide");
   });
 
   test("un compteur négatif compte comme épuisé", () => {

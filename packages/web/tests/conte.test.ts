@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildContePrompt, checkConte, cleanSvg, conteLines, conteSchema, spreadWords, type ConteScript } from "../src/api/lib/conte";
-import { freeVoiceLanguages, parseSegments, PIPER_VOICES, spoken, storyVideoReady } from "../src/api/lib/free-voice";
+import { freeVoiceLanguages, parseSegments, PIPER_VOICES, spoken } from "../src/api/lib/free-voice";
+import { storyVideoReady, storyVoiceLanguages, timeLines, victoriaReady } from "../src/api/lib/story-voice";
 import { LANGUAGES } from "../src/api/lib/languages";
 import { videoRequestSchema, type VideoSource } from "../src/api/lib/video-script";
 import { initialLanguages } from "../src/web/lib/explainer-video";
@@ -117,6 +118,25 @@ describe("voix : phrases et mots", () => {
     expect(parseSegments({ ok: true, segments: good }, lines)?.[1]).toMatchObject({ scene: 0, line: 1, startMs: 1100, endMs: 2000 });
     for (const segments of [good.slice(1), [good[1], good[0]], [good[0], { start_ms: 1100 }], "x"]) expect(parseSegments({ ok: true, segments }, lines)).toBeNull();
     expect(parseSegments(null, lines)).toBeNull();
+  });
+  test("Victoria parle dès qu'une clé est là, sauf si STORY_VOICE=piper", () => {
+    expect(victoriaReady({ ELEVENLABS_API_KEY: "k" })).toBe(true);
+    expect(storyVoiceLanguages({ ELEVENLABS_API_KEY: "k" })).toContain("fr");
+    expect(victoriaReady({ ELEVENLABS_API_KEY: "k", STORY_VOICE: "piper" })).toBe(false);
+    expect(victoriaReady({})).toBe(false);
+    expect(storyVideoReady({ ELEVENLABS_API_KEY: "k", VIDEO_STORY: "off" })).toBe(false);
+  });
+  test("chaque mot de Victoria va dans sa phrase, à son instant mesuré", () => {
+    const lines = [{ scene: 0, line: 0, text: "La vis tient.", gapMs: 0 }, { scene: 1, line: 0, text: "Q = 20 W !", gapMs: 0 }];
+    const characters = [...lines.map((l) => l.text).join("\n\n")];
+    const at = { characters, character_start_times_seconds: characters.map((_, i) => i / 10), character_end_times_seconds: characters.map((_, i) => (i + 1) / 10) };
+    const timing = timeLines(lines, at);
+    expect(timing.map((l) => [l.scene, l.words.map((w) => w.text).join(" "), l.startMs, l.endMs])).toEqual([[0, "La vis tient.", 0, 1300], [1, "Q = 20 W !", 1500, 2500]]);
+    // Découpage inattendu : toutes les phrases gardent leurs mots, dans la durée reçue.
+    const odd = timeLines(lines, { characters: ["x"], character_start_times_seconds: [0], character_end_times_seconds: [3] });
+    expect(odd.map((l) => l.words.length)).toEqual([3, 5]);
+    expect(odd[1]!.endMs).toBe(3000);
+    expect(() => timeLines(lines, { characters: [], character_start_times_seconds: [], character_end_times_seconds: [] })).toThrow();
   });
   test("sans Piper, ou avec VIDEO_STORY=off, rien ne change", () => {
     expect(freeVoiceLanguages({ PIPER_PYTHON: "python", PIPER_VOICES_DIR: "/nulle/part" })).toEqual([]);
