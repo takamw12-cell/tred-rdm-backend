@@ -535,6 +535,8 @@ export const videoRequestSchema = z.object({
   answer: z.string().max(12_000).default(""),
   /** Langue de l'interface de l'étudiant (obligatoire). */
   language: z.string().min(2).max(12),
+  /** Vidéo conte : la langue des ÉCRITS à l'écran. `language` est alors celle de la VOIX. Absente : la même. */
+  textLanguage: z.string().min(2).max(12).nullish(),
   chatId: z.string().max(100).nullish(),
   messageId: z.string().max(100).nullish(),
   docId: z.string().max(100).nullish(),

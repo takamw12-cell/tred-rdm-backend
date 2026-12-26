@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard,
   MessagesSquare,
   BookMarked,
+  BookOpen,
+  ChevronDown,
+  Sun,
   Network,
   GraduationCap,
   Settings,
@@ -29,23 +32,32 @@ import { signOutEverywhere } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
 import { useFeedbackUi } from "@/stores/feedback";
 
-export const navItems = [
-  { to: "/dashboard", icon: LayoutDashboard, key: "nav.dashboard" },
-  // Juste apres le tableau de bord : c'est la premiere chose a faire quand on
-  // arrive, et la seule qui dise quoi travailler AUJOURD'HUI.
+/**
+ * Quatre entrées, puis « Plus » (26 déc. 2026). Treize entrées de même poids
+ * ne disaient pas par où commencer : le fondateur lui-même trouvait
+ * l'application « touffue ». Rien n'est retiré, tout le reste est dans « Plus ».
+ */
+export const primaryNav = [
+  { to: "/dashboard", icon: Sun, key: "nav.today" },
+  { to: "/courses", icon: BookOpen, key: "nav.myCourses" },
+  { to: "/flashcards", icon: GalleryVerticalEnd, key: "nav.cards" },
+  { to: "/chat", icon: MessagesSquare, key: "nav.ask" },
+];
+
+const moreNav = [
   { to: "/programme", icon: CalendarDays, key: "nav.programme" },
-  { to: "/chat", icon: MessagesSquare, key: "nav.chat" },
-  { to: "/dictionary", icon: BookMarked, key: "nav.dictionary" },
-  { to: "/dna", icon: Network, key: "nav.dna" },
-  { to: "/flashcards", icon: GalleryVerticalEnd, key: "nav.flashcards" },
   { to: "/videos", icon: Clapperboard, key: "nav.videos" },
+  { to: "/exercises", icon: PenSquare, key: "nav.exercises" },
+  { to: "/exam", icon: GraduationCap, key: "nav.exam" },
+  { to: "/formulas", icon: Sigma, key: "nav.formulas" },
+  { to: "/dictionary", icon: BookMarked, key: "nav.dictionary" },
   { to: "/explorer", icon: Box, key: "nav.explorer" },
   { to: "/arcade", icon: Gamepad2, key: "nav.arcade" },
-  { to: "/exercises", icon: PenSquare, key: "nav.exercises" },
-  { to: "/formulas", icon: Sigma, key: "nav.formulas" },
-  { to: "/exam", icon: GraduationCap, key: "nav.exam" },
-  { to: "/settings", icon: Settings, key: "nav.settings" },
+  { to: "/dna", icon: Network, key: "nav.dna" },
+  { to: "/overview", icon: LayoutDashboard, key: "nav.overview" },
 ];
+
+const settingsNav = { to: "/settings", icon: Settings, key: "nav.settings" };
 
 export function SidebarContent({
   onNavigate,
@@ -64,6 +76,32 @@ export function SidebarContent({
   const { data: sub } = useQuery(subscriptionMeOptions());
   const plan = sub?.plan ?? "free";
   const openFeedback = useFeedbackUi((s) => s.openFeedback);
+  // Ouvert d'office quand la page affichée s'y trouve : on voit toujours où l'on est.
+  const [more, setMore] = useState(false);
+  const showMore = more || moreNav.some((n) => n.to === location);
+
+  const item = ({ to, icon: Icon, key }: (typeof primaryNav)[number]) => {
+    const active = location === to;
+    return (
+      <Link
+        key={to}
+        to={to}
+        aria-current={active ? "page" : undefined}
+        // Le tuteur est l'étape 3 du guide. L'attribut vit sur le lien, pas sur
+        // un conteneur : c'est ce rectangle-là qu'il faut éclairer.
+        data-tour={to === "/chat" ? "chat" : undefined}
+        onClick={onNavigate}
+        className={cn(
+          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+          // Bleu nuit / jaune TRED (décision fondateur, 5 nov. 2026).
+          active ? "bg-[#EAB308] text-[#0F172A] shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white",
+        )}
+      >
+        <Icon className="size-[18px]" />
+        {t(key)}
+      </Link>
+    );
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -76,30 +114,18 @@ export function SidebarContent({
       </div>
 
       <nav className="flex-1 space-y-1 px-3" data-tour="nav">
-        {navItems.map(({ to, icon: Icon, key }) => {
-          const active = location === to;
-          return (
-            <Link
-              key={to}
-              to={to}
-              // Le tuteur est l'étape 3 du guide. L'attribut vit sur le lien,
-              // pas sur un conteneur : c'est ce rectangle-là qu'il faut
-              // éclairer, pas toute la colonne.
-              data-tour={to === "/chat" ? "chat" : undefined}
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                // Bleu nuit / jaune TRED (décision fondateur, 5 nov. 2026).
-                active
-                  ? "bg-[#EAB308] text-[#0F172A] shadow-sm"
-                  : "text-white/75 hover:bg-white/10 hover:text-white",
-              )}
-            >
-              <Icon className="size-[18px]" />
-              {t(key)}
-            </Link>
-          );
-        })}
+        {primaryNav.map(item)}
+        <button
+          type="button"
+          onClick={() => setMore((m) => !m)}
+          aria-expanded={showMore}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <ChevronDown className={cn("size-[18px] transition-transform", showMore && "rotate-180")} aria-hidden />
+          {showMore ? t("nav.less") : t("nav.more")}
+        </button>
+        {showMore && <div className="space-y-1 border-l border-white/15 pl-2">{moreNav.map(item)}</div>}
+        {item(settingsNav)}
       </nav>
 
       <div className="p-3">

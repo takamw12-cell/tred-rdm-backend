@@ -1,11 +1,12 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { authed } from "../middleware/auth";
 import { db } from "../database";
-import { studyProgram, studyProgramDone, studyProgramFach } from "../database/schema";
+import { document, studyProgram, studyProgramDone, studyProgramFach, subject } from "../database/schema";
 import { buildKlausurPlan, ETAPES_DU_BLOC, type PlanFach, type PlanReglages } from "../lib/klausur-plan";
 import { isMissingTable } from "../lib/db-missing-table";
+import { chaptersInside, suggestChapters, type SuggestDoc } from "../lib/programme-suggest";
 
 /**
  * « Mein Klausurplan » (2026-12-22) — voir lib/klausur-plan.ts.
@@ -147,6 +148,105 @@ export const programme = {
       const id = crypto.randomUUID();
       await db.insert(studyProgram).values({ id, userId: uid, ...valeurs }).catch(refuserSiPasMigre);
       return { id };
+    }),
+
+  /**
+   * Le programme PROPOSE a partir des cours deposes : une matiere par Fach, ses
+   * chapitres lus dans les fichiers (lib/programme-suggest.ts, sans modele de
+   * langage). Rien n'est enregistre ici : l'etudiant donne ses dates, decoche,
+   * puis `adopt` ecrit.
+   */
+  suggest: authed.handler(async ({ context }) => {
+    const uid = context.user.id;
+    const [faecher, docs, prog] = await Promise.all([
+      db.select({ id: subject.id, name: subject.name }).from(subject).where(eq(subject.userId, uid)).orderBy(asc(subject.position)),
+      db
+        // Le debut du texte suffit : neuf matieres font deja des dizaines de Mo de texte.
+        .select({ id: document.id, subjectId: document.subjectId, title: document.title, pageCount: document.pageCount, head: sql<string>`substr(${document.textContent}, 1, 3000)` })
+        .from(document)
+        .where(and(eq(document.userId, uid), eq(document.kind, "vorlesung"))),
+      programmeDe(uid),
+    ]);
+    const deja = prog
+      ? new Set((await db.select({ subjectId: studyProgramFach.subjectId }).from(studyProgramFach).where(eq(studyProgramFach.programId, prog.id))).map((f) => f.subjectId))
+      : new Set<string | null>();
+
+    const parFach = new Map<string, SuggestDoc[]>();
+    for (const d of docs) if (d.subjectId) parFach.set(d.subjectId, [...(parFach.get(d.subjectId) ?? []), { id: d.id, title: d.title, pageCount: d.pageCount ?? 0, head: d.head ?? "" }]);
+
+    const libres = faecher.filter((f) => !deja.has(f.id)).slice(0, MAX_FAECHER);
+    return Promise.all(
+      libres.map(async (f) => {
+        const siens = parFach.get(f.id) ?? [];
+        let chapters = suggestChapters(siens, f.name);
+        // Un seul polycopie : on lit ses chapitres dedans, si son sommaire est net.
+        const seul = siens.length === 1 ? siens[0]! : null;
+        if (seul) {
+          const [entier] = await db
+            .select({ id: document.id, title: document.title, kind: document.kind, textContent: document.textContent })
+            .from(document)
+            .where(and(eq(document.id, seul.id), eq(document.userId, uid)));
+          const dedans = entier ? chaptersInside({ ...entier, pageCount: seul.pageCount }) : null;
+          if (dedans) chapters = dedans;
+        }
+        const at = f.name.indexOf(" – ");
+        return {
+          subjectId: f.id,
+          code: (at > 0 ? f.name.slice(0, at) : f.name).slice(0, 12).trim(),
+          name: (at > 0 ? f.name.slice(at + 3) : f.name).slice(0, 120),
+          chapters: chapters.slice(0, MAX_CHAPITRES),
+        };
+      }),
+    );
+  }),
+
+  /** Enregistre la proposition validee, en une fois : le programme et ses matieres, ou rien. */
+  adopt: authed
+    .input(
+      z.object({
+        startDate: jour,
+        blocksPerDay: z.number().int().min(1).max(3).default(3),
+        faecher: z
+          .array(z.object({ subjectId: z.string().min(1).max(64), code: z.string().trim().min(1).max(12), name: z.string().trim().min(1).max(120), examDate: jour, chapters: chapitresSchema }))
+          .min(1)
+          .max(MAX_FAECHER),
+      }),
+    )
+    .handler(async ({ context, input }) => {
+      const uid = context.user.id;
+      const ids = [...new Set(input.faecher.map((f) => f.subjectId))];
+      // `authed` dit QUI appelle, pas ce qu'il possede.
+      const siens = await db.select({ id: subject.id }).from(subject).where(and(eq(subject.userId, uid), inArray(subject.id, ids)));
+      if (siens.length !== ids.length || ids.length !== input.faecher.length) throw new ORPCError("BAD_REQUEST", { message: "unknown_subject" });
+
+      const existant = await programmeDe(uid);
+      const deja = existant ? await db.select({ subjectId: studyProgramFach.subjectId }).from(studyProgramFach).where(eq(studyProgramFach.programId, existant.id)) : [];
+      const connus = new Set(deja.map((f) => f.subjectId));
+      const nouveaux = input.faecher.filter((f) => !connus.has(f.subjectId));
+      if (deja.length + nouveaux.length > MAX_FAECHER) throw new ORPCError("BAD_REQUEST", { message: "too_many_faecher" });
+
+      const programId = existant?.id ?? crypto.randomUUID();
+      await db
+        .transaction(async (tx) => {
+          // Un programme existant garde ses reglages : on ne fait qu'ajouter des matieres.
+          if (!existant)
+            await tx.insert(studyProgram).values({
+              id: programId,
+              userId: uid,
+              startDate: input.startDate,
+              blocksPerDay: input.blocksPerDay,
+              daysPerWeek: 6,
+              slots: JSON.stringify(["08:30", "11:15", "15:00"].slice(0, input.blocksPerDay)),
+              rest: "[]",
+              updatedAt: new Date(),
+            });
+          if (nouveaux.length)
+            await tx.insert(studyProgramFach).values(
+              nouveaux.map((f, i) => ({ id: crypto.randomUUID(), programId, userId: uid, subjectId: f.subjectId, code: f.code, name: f.name, examDate: f.examDate, chapters: JSON.stringify(f.chapters), position: deja.length + i })),
+            );
+        })
+        .catch(refuserSiPasMigre);
+      return { id: programId, added: nouveaux.length };
     }),
 
   /**

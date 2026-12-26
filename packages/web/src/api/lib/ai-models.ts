@@ -26,6 +26,12 @@ export const DEFAULT_FAST_MODEL = "anthropic/claude-haiku-4.5";
 /** Lecture des schémas photographiés (lib/circuit/vision-read.ts). */
 export const DEFAULT_VISION_MODEL = "anthropic/claude-opus-5.5";
 
+/**
+ * Les vidéos « conte » : le modèle écrit l'histoire ET dessine les objets.
+ * L'essai montré au fondateur le 26 déc. 2026 a été écrit par ce modèle.
+ */
+export const DEFAULT_STORY_MODEL = "anthropic/claude-opus-5.6";
+
 /** « fournisseur/modèle » : lettres, chiffres, tirets, points, deux-points. */
 const MODEL_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9.:-]*$/i;
 
@@ -58,3 +64,5 @@ export const FAST_MODEL = resolveModel("FAST_AI_MODEL", DEFAULT_FAST_MODEL);
  * Il ne sert qu'à cela : deux lectures courtes par image jointe.
  */
 export const VISION_MODEL = resolveModel("VISION_AI_MODEL", DEFAULT_VISION_MODEL);
+/** Le modèle qui écrit et dessine les vidéos « conte » (STORY_AI_MODEL). */
+export const STORY_MODEL = resolveModel("STORY_AI_MODEL", DEFAULT_STORY_MODEL);

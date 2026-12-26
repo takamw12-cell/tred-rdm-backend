@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookmarkCheck, BookmarkPlus, Check, Clapperboard, Loader2, PenLine, Play, Sparkles, Upload } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, BookOpen, Check, Clapperboard, Headphones, Loader2, PenLine, Play, Sparkles, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Modal } from "@/components/modal";
@@ -12,11 +12,14 @@ import {
   fetchExplainerVideo,
   formatDuration,
   listSavedExplainerVideos,
+  readLanguages,
+  rememberLanguages,
   saveExplainerVideo,
   type DrawStyle,
   type ExplainerState,
   type ExplainerStep,
   type ExplainerVideo,
+  type StoryLanguages,
 } from "@/lib/explainer-video";
 
 /**
@@ -27,6 +30,8 @@ import {
  * personne n'ouvre une vidéo.
  */
 const ExplainerPlayer = safeLazy(() => import("@/video/explainer-player"));
+/** Les vidéos conte : un lecteur à part, bien plus léger (pas de Remotion). */
+const ContePlayer = safeLazy(() => import("@/video/conte-player"));
 
 const SAVED_KEY = ["explainer-videos"] as const;
 
@@ -104,7 +109,13 @@ function Ready({ video }: { video: ExplainerVideo }) {
   return (
     <div className="flex flex-col gap-4">
       {/* Vertical : la hauteur de l'écran limite la largeur, jamais l'inverse. */}
-      {video.videoUrl ? (
+      {video.conte ? (
+        <div className="mx-auto w-full" style={wide ? undefined : { maxWidth: "calc((94vh - 15rem) * 800 / 1240)" }}>
+          <Suspense fallback={<Spinner />}>
+            <ContePlayer key={video.id} video={video} layout={wide ? "landscape" : "portrait"} />
+          </Suspense>
+        </div>
+      ) : video.videoUrl ? (
         // La vidéo dessinée : un vrai fichier MP4 (16:9), sous-titres dans le fichier.
         <video key={video.id} src={video.videoUrl} controls autoPlay playsInline preload="metadata" className="border-border mx-auto aspect-video w-full rounded-xl border bg-black" data-slot="drawn-video">
           {/* Sous-titres désactivables : les mots horodatés de la voix, servis en WebVTT. */}
@@ -158,11 +169,69 @@ function StyleChoice({ onChoose }: { onChoose: (style: DrawStyle) => void }) {
   );
 }
 
+/** « Deutsch », « Français », « العربية » : chaque langue dans sa propre langue. */
+function nativeName(code: string): string {
+  try {
+    const name = new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+  } catch {
+    return code.toUpperCase();
+  }
+}
+/** Les écrits existent dans toutes les langues de TRED ; la voix, seulement dans celles du serveur. */
+const TEXT_LANGUAGES = ["de", "en", "fr", "es", "it", "pt", "ru", "ar", "zh", "hi", "bn", "ja"];
+
+function LanguageSelect({ icon: Icon, label, value, codes, onChange, slot }: { icon: typeof Headphones; label: string; value: string; codes: string[]; onChange: (code: string) => void; slot: string }) {
+  return (
+    <label className="border-border flex flex-col gap-2 rounded-2xl border p-4">
+      <span className="flex items-center gap-2 text-base font-semibold">
+        <Icon className="text-primary size-5" aria-hidden />
+        {label}
+      </span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} data-slot={slot} className="border-input bg-card focus-visible:ring-ring/50 h-12 w-full rounded-lg border px-3 text-base focus-visible:ring-[3px] focus-visible:outline-none">
+        {codes.map((code) => (
+          <option key={code} value={code}>
+            {nativeName(code)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Avant une vidéo conte : la langue de la voix et celle des écrits, séparément. Le dernier choix est gardé. */
+function LanguageChoice({ voices, onChoose }: { voices: string[]; onChoose: (languages: StoryLanguages) => void }) {
+  const { t, locale } = useT();
+  const [languages, setLanguages] = useState(() => readLanguages(locale, voices));
+  return (
+    <form
+      className="flex flex-col gap-4 py-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        rememberLanguages(languages);
+        onChoose(languages);
+      }}
+    >
+      <p className="text-center text-lg font-semibold">{t("explainer.langTitle")}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <LanguageSelect icon={Headphones} label={t("explainer.listenIn")} value={languages.voice} codes={TEXT_LANGUAGES.filter((c) => voices.includes(c))} onChange={(voice) => setLanguages((l) => ({ ...l, voice }))} slot="story-voice" />
+        <LanguageSelect icon={BookOpen} label={t("explainer.readIn")} value={languages.text} codes={TEXT_LANGUAGES} onChange={(text) => setLanguages((l) => ({ ...l, text }))} slot="story-text" />
+      </div>
+      <p className="text-muted-foreground text-center text-sm">{t("explainer.langHint")}</p>
+      <Button type="submit" size="lg" className="self-center" data-slot="story-create">
+        <Clapperboard className="size-5" aria-hidden />
+        {t("explainer.create")}
+      </Button>
+    </form>
+  );
+}
+
 export function ExplainerVideoDialog({
   state,
   onClose,
   onRetry,
   onChooseStyle,
+  onChooseLanguages,
 }: {
   /** null = fermée. */
   state: ExplainerState | null;
@@ -170,12 +239,16 @@ export function ExplainerVideoDialog({
   onRetry?: () => void;
   /** Le style choisi par l'étudiant (phase « chooseStyle »). */
   onChooseStyle?: (style: DrawStyle) => void;
+  /** Les deux langues choisies (phase « chooseLanguages »). */
+  onChooseLanguages?: (languages: StoryLanguages) => void;
 }) {
   const { t } = useT();
   const title = state?.phase === "done" && state.video.title ? state.video.title : t("video.title");
   return (
-    <Modal open={state !== null} onClose={onClose} title={title} className="max-h-[94vh] max-w-3xl overflow-y-auto p-4 sm:p-6">
+    <Modal open={state !== null} onClose={onClose} title={title} className="max-h-[94vh] max-w-4xl overflow-y-auto p-4 sm:p-6">
       {state?.phase === "chooseStyle" && onChooseStyle && <StyleChoice onChoose={onChooseStyle} />}
+
+      {state?.phase === "chooseLanguages" && onChooseLanguages && <LanguageChoice voices={state.voices} onChoose={onChooseLanguages} />}
 
       {state?.phase === "working" && <Preparing step={state.step} drawn={state.drawn} progress={state.progress} />}
 

@@ -74,7 +74,7 @@ export default function VideosPage() {
     // Pendant une copie, l'état et la liste se relisent toutes les 3 s.
     refetchInterval: (q) => (q.state.data?.import.status.state === "running" ? 3000 : false),
   });
-  const [filter, setFilter] = useState<string>("all");
+  const [filter, setFilter] = useState<string>(() => new URLSearchParams(window.location.search).get("fach") ?? "all");
   const [playing, setPlaying] = useState<Video | null>(null);
 
   const data = query.data;

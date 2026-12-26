@@ -72,6 +72,38 @@ export function reviewCard(
   };
 }
 
+/** Les quatre notes de l'app 9/9 : 1 À revoir · 2 Difficile · 3 Bien · 4 Facile. */
+export type ReviewGrade = 1 | 2 | 3 | 4;
+
+/**
+ * La même planification, avec deux nuances de plus. 1 et 3 SONT « Nicht
+ * gewusst » et « Gewusst » : un client à deux boutons donne le même calendrier.
+ */
+export function reviewCardGraded(
+  current: Pick<CardSchedule, "intervalDays" | "easeFactor" | "reviews" | "lapses">,
+  grade: ReviewGrade,
+  now: Date,
+): CardSchedule {
+  if (grade === 1) return reviewCard(current, false, now);
+  const good = reviewCard(current, true, now);
+  if (grade === 3) return good;
+  const prev = Math.max(0, Math.floor(current.intervalDays));
+  const wanted = grade === 2 ? Math.min(good.intervalDays, Math.max(prev + 1, Math.round(prev * 1.2))) : Math.max(good.intervalDays + 1, Math.round(good.intervalDays * 1.3));
+  const intervalDays = Math.min(MAX_INTERVAL_DAYS, wanted);
+  return {
+    ...good,
+    intervalDays,
+    easeFactor: clampEase(good.easeFactor + (grade === 2 ? -0.15 : 0.15)),
+    nextReviewDate: new Date(now.getTime() + intervalDays * DAY_MS),
+  };
+}
+
+/** Dans combien de jours la carte revient, pour chaque note : écrit sur les boutons. */
+export function previewDays(current: Pick<CardSchedule, "intervalDays" | "easeFactor" | "reviews" | "lapses">, now: Date): Record<ReviewGrade, number> {
+  const days = (g: ReviewGrade) => reviewCardGraded(current, g, now).intervalDays;
+  return { 1: days(1), 2: days(2), 3: days(3), 4: days(4) };
+}
+
 function clampEase(e: number): number {
   if (!Number.isFinite(e)) return DEFAULT_EASE;
   return Math.round(Math.min(MAX_EASE, Math.max(MIN_EASE, e)) * 100) / 100;

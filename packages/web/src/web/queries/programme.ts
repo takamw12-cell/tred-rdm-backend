@@ -14,3 +14,6 @@ export const programmeSetupOptions = () => orpc.programme.setup.mutationOptions(
 export const programmeSaveFachOptions = () => orpc.programme.saveFach.mutationOptions();
 export const programmeRemoveFachOptions = () => orpc.programme.removeFach.mutationOptions();
 export const programmeToggleOptions = () => orpc.programme.toggle.mutationOptions();
+export const programmeSuggestOptions = () => orpc.programme.suggest.queryOptions();
+export const programmeSuggestKey = () => orpc.programme.suggest.key();
+export const programmeAdoptOptions = () => orpc.programme.adopt.mutationOptions();

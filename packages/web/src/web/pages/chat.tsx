@@ -78,7 +78,7 @@ import { useProfessorChoreography } from "@/components/hologram-professor";
 import { spokenAnswer } from "@/lib/professor-choreography";
 import { VideoExplainer, type VideoScript } from "@/components/video-explainer";
 import { ExplainerVideoDialog } from "@/components/explainer-video";
-import { runExplainerVideo, type DrawStyle, type ExplainerState } from "@/lib/explainer-video";
+import { runExplainerVideo, type DrawStyle, type ExplainerState, type StoryLanguages } from "@/lib/explainer-video";
 import { UnderstandingQuiz } from "@/components/understanding-quiz";
 import { useGenerateFlashcards } from "@/lib/flashcards-api";
 import {
@@ -1444,6 +1444,7 @@ export default function ChatPage() {
   const explainerAbort = useRef<AbortController | null>(null);
   const lastExplainerMessage = useRef<string>("");
   const lastExplainerStyle = useRef<DrawStyle | null>(null);
+  const lastStoryLanguages = useRef<StoryLanguages | undefined>(undefined);
 
   // Videosuche (YouTube) — unabhängig vom generierten Erklärvideo.
   // « Prüfe mein Verständnis » : la réponse dont on vérifie la compréhension.
@@ -1581,12 +1582,20 @@ export default function ChatPage() {
    * et sur les calculs des solveurs de la conversation. Si la fonction n'est
    * pas configurée sur le serveur, l'ancien diaporama prend le relais.
    */
-  function runExplainer(messageId: string, style?: DrawStyle | null) {
+  function runExplainer(messageId: string, style?: DrawStyle | null, languages?: StoryLanguages) {
     const msg = messages.find((m) => m.id === messageId);
     const answer = displayText(msg ?? ({} as UIMessage));
     lastExplainerMessage.current = messageId;
+    // Vidéo conte : on demande d'abord dans quelle langue écouter, et dans quelle langue lire.
+    const voices = features.storyVoices ?? [];
+    if (voices.length > 0 && !languages) {
+      explainerAbort.current?.abort();
+      setExplainer({ phase: "chooseLanguages", voices });
+      return;
+    }
+    lastStoryLanguages.current = languages;
     // Le serveur sait dessiner : on demande d'abord le style (tableau blanc ou cinématique).
-    if (features.drawnVideo && style === undefined) {
+    if (!languages && features.drawnVideo && style === undefined) {
       explainerAbort.current?.abort();
       setExplainer({ phase: "chooseStyle" });
       return;
@@ -1601,7 +1610,8 @@ export default function ChatPage() {
       {
         question: questionBefore(messageId),
         answer,
-        language: locale,
+        language: languages?.voice ?? locale,
+        ...(languages ? { textLanguage: languages.text } : {}),
         chatId: convId,
         messageId,
         docId: activeDoc?.id ?? null,
@@ -2758,7 +2768,7 @@ export default function ChatPage() {
         page={sourceView?.page ?? null}
         onClose={() => setSourceView(null)}
       />
-      <ExplainerVideoDialog state={explainer} onClose={closeExplainer} onRetry={() => runExplainer(lastExplainerMessage.current, lastExplainerStyle.current)} onChooseStyle={(style) => runExplainer(lastExplainerMessage.current, style)} />
+      <ExplainerVideoDialog state={explainer} onClose={closeExplainer} onRetry={() => runExplainer(lastExplainerMessage.current, lastExplainerStyle.current, lastStoryLanguages.current)} onChooseStyle={(style) => runExplainer(lastExplainerMessage.current, style)} onChooseLanguages={(languages) => runExplainer(lastExplainerMessage.current, null, languages)} />
       <AnimatePresence>
         {videoOpen && (
           <ErrorBoundary area="video" variant="inline" label="Das Erklärvideo konnte nicht angezeigt werden.">

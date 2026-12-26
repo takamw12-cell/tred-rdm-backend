@@ -1,0 +1,5 @@
+# La voix gratuite des vidéos conte (speak_piper.py). Versions exactes, de plus de 14 jours.
+# piper-tts est sous GPL-3.0 : un programme séparé, dans son propre environnement (/opt/piper).
+piper-tts==1.9.0
+onnxruntime==1.26.0
+numpy==2.5.5

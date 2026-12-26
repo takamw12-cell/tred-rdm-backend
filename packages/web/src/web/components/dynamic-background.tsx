@@ -90,7 +90,8 @@ function preload(url: string): Promise<"ok" | "error" | "timeout"> {
   ]);
 }
 
-export function DynamicBackground({ variant = "calm" }: { variant?: keyof typeof VEILS }) {
+/** `still` : l'image ne change pas et son bouton de pause disparaît (les cartes : on se concentre, et les notes occupent ce coin sur téléphone). */
+export function DynamicBackground({ variant = "calm", still = false }: { variant?: keyof typeof VEILS; still?: boolean }) {
   const { t } = useT();
   const program = useUserStore((s) => s.profile.degree);
   const category = useMemo(() => categoryForProgram(program), [program]);
@@ -98,7 +99,8 @@ export function DynamicBackground({ variant = "calm" }: { variant?: keyof typeof
 
   const [debugSeconds] = useState(readDebugSeconds);
   const rotateMs = debugSeconds !== null ? debugSeconds * 1000 : ROTATE_MS;
-  const [paused, setPaused] = useState(readPaused);
+  const [pausedByUser, setPaused] = useState(readPaused);
+  const paused = pausedByUser || still;
 
   // Première image tirée au hasard, elle aussi.
   const [initial] = useState(() => shuffled(images)[0] ?? "");
@@ -249,7 +251,7 @@ export function DynamicBackground({ variant = "calm" }: { variant?: keyof typeof
           </div>
         )}
       </div>
-      {images.length > 1 && (
+      {images.length > 1 && !still && (
         <button
           type="button"
           onClick={togglePause}

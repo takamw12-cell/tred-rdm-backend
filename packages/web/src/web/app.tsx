@@ -13,7 +13,7 @@ import { authClient } from "./lib/auth";
 import { LogoMark } from "./components/logo";
 import OnboardingPage from "./pages/onboarding";
 import LoginPage from "./pages/login";
-import DashboardPage from "./pages/dashboard";
+import TodayPage from "./pages/today";
 import ProgrammePage from "./pages/programme";
 import { Suspense, useEffect, useLayoutEffect, useState, type ComponentType } from "react";
 import { hydrateProfile } from "./lib/profile-sync";
@@ -61,6 +61,10 @@ const ChatPage = lazyPage(() => import("./pages/chat"));
 const DictionaryPage = lazyPage(() => import("./pages/dictionary"));
 const DnaPage = lazyPage(() => import("./pages/dna"));
 const ExercisesPage = lazyPage(() => import("./pages/exercises"));
+/** L'ancien tableau de bord complet : « Vue d'ensemble », dans « Plus ». */
+const DashboardPage = lazyPage(() => import("./pages/dashboard"));
+/** « Mes cours » : une case par matière (26 déc. 2026). */
+const CoursesPage = lazyPage(() => import("./pages/courses"));
 const FlashcardsPage = lazyPage(() => import("./pages/flashcards"));
 const VideosPage = lazyPage(() => import("./pages/videos"));
 // Explorateur 3D : Three.js ne se charge qu'à l'ouverture de cette page.
@@ -130,7 +134,9 @@ function AuthedApp() {
           <ErrorBoundary area="page" resetKey={location}>
           <PageTransition location={location}>
           <Switch>
-            <Route path="/dashboard" component={DashboardPage} />
+            <Route path="/dashboard" component={TodayPage} />
+            <Route path="/overview" component={DashboardPage} />
+            <Route path="/courses" component={CoursesPage} />
             <Route path="/chat" component={ChatPage} />
             <Route path="/dictionary" component={DictionaryPage} />
             <Route path="/dna" component={DnaPage} />

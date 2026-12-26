@@ -6,8 +6,10 @@ import { eq } from "drizzle-orm";
 import { gateway } from "../agent/gateway";
 import { db } from "../database";
 import { generatedVideo } from "../database/schema";
-import { PRIMARY_MODEL } from "../lib/ai-models";
+import { PRIMARY_MODEL, STORY_MODEL } from "../lib/ai-models";
 import type { BeamDiagramPayload } from "../lib/beam-tool";
+import { buildContePrompt, checkConte, conteLines, conteSchema, type ConteFilm, type ConteTiming } from "../lib/conte";
+import { speakFree, storyVideoReady } from "../lib/free-voice";
 import { LANGUAGES } from "../lib/languages";
 import { MEDIA_BUCKET, mediaClient } from "../lib/media-storage";
 import { addOutputTokens } from "../lib/plan";
@@ -45,6 +47,11 @@ import { reserveChars } from "../tts/budget";
  * échoue, la vidéo reste disponible dans le lecteur classique : l'étudiant ne
  * perd jamais sa vidéo pour une panne de rendu.
  *
+ * Vidéo CONTE (dès que la voix gratuite est installée — lib/free-voice.ts) :
+ * elle remplace les deux formes ci-dessus. Une histoire et ses dessins (un
+ * appel au modèle, lib/conte.ts), la voix par Piper sur notre serveur, et le
+ * navigateur joue le film : pas de rendu, pas de MP4.
+ *
  * Deux façons de le lancer, même code :
  *   · dans la file (REDIS_URL) : le worker l'exécute, BullMQ reprend un échec
  *     passager 2 fois (5 s puis 10 s), puis la vidéo est marquée `failed` ;
@@ -54,7 +61,10 @@ import { reserveChars } from "../tts/budget";
  * charge sans démarrer le service web.
  */
 
-export type StoredScript = { scenes: ValidatedScene[]; words: VoiceWord[]; sceneStartsMs: number[]; professor?: string; beam?: BeamDiagramPayload | null; backdrop?: string | null; style?: DrawStyle | null };
+export type StoredScript = { scenes: ValidatedScene[]; words: VoiceWord[]; sceneStartsMs: number[]; professor?: string; beam?: BeamDiagramPayload | null; backdrop?: string | null; style?: DrawStyle | null; conte?: StoredConte | null };
+
+/** Un film conte prêt à jouer : l'histoire, ses instants, et la langue des écrits. */
+export type StoredConte = { film: ConteFilm; timing: ConteTiming[]; textLanguage: string };
 
 /** Le script quand la vidéo est dessinée : chaque scène porte en plus son croquis. */
 const drawnScriptSchema = videoScriptSchema.extend({ scenes: z.array(videoSceneSchema.extend({ sketch: sketchField })) });
@@ -200,12 +210,76 @@ async function writeScript(job: VideoJobData): Promise<Draft> {
   }
 }
 
+/** Le film conte d'un essai précédent, déjà payé et contrôlé : une panne de voix ne repaie pas l'histoire. */
+async function readConteDraft(id: string): Promise<ConteFilm | null> {
+  const [row] = await db.select({ script: generatedVideo.script, status: generatedVideo.status }).from(generatedVideo).where(eq(generatedVideo.id, id));
+  if (!row?.script || row.status === "done") return null;
+  try {
+    return (JSON.parse(row.script) as { conteDraft?: ConteFilm }).conteDraft ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** L'histoire et ses dessins, puis leur contrôle par du code. */
+async function writeConte(job: VideoJobData): Promise<ConteFilm> {
+  const { id, userId, req, sources } = job;
+  await setVideoStatus(id, { status: "script" });
+  try {
+    const { system, prompt } = buildContePrompt({ voice: LANGUAGES[req.language]!, text: LANGUAGES[req.textLanguage ?? req.language]!, sources, question: req.question, answer: req.answer });
+    const { object, usage } = await generateObject({ model: gateway(STORY_MODEL), schema: conteSchema, system, prompt, maxOutputTokens: 20_000, maxRetries: 1, abortSignal: AbortSignal.timeout(240_000) });
+    void addOutputTokens(userId, usage?.outputTokens ?? 0);
+    // Le coût réel se lit dans les journaux : c'est la seule dépense de cette vidéo.
+    console.log(`[video] ${id} : conte écrit, ${usage?.inputTokens ?? "?"} jetons lus, ${usage?.outputTokens ?? "?"} écrits (${STORY_MODEL})`);
+    const checked = checkConte(object, sources, req.question);
+    if (checked.removed.length > 0) console.warn(`[video] ${id} : conte, ${checked.removed.length} retrait(s) : ${checked.removed.join(" ; ")}`);
+    if (!checked.ok) {
+      console.warn(`[video] ${id} : conte refusé (${checked.reason})`);
+      throw new PipelineError("not_grounded");
+    }
+    return checked.film;
+  } catch (err) {
+    if (err instanceof PipelineError) throw err;
+    console.error(`[video] ${id} : conte`, (err as Error).message?.slice(0, 300));
+    throw new PipelineError("script_failed");
+  }
+}
+
+/** La vidéo conte : histoire → voix gratuite → stockage. Le navigateur la joue. */
+async function runConte(job: VideoJobData): Promise<void> {
+  const { id, userId, req } = job;
+  const film = (await readConteDraft(id)) ?? (await writeConte(job));
+  await setVideoStatus(id, { status: "voice", title: film.title.slice(0, 200), script: JSON.stringify({ conteDraft: film }) });
+  let audio: Uint8Array;
+  let timing: ConteTiming[];
+  try {
+    ({ audio, timing } = await speakFree(conteLines(film), req.language));
+    if (audio.byteLength === 0) throw new Error("audio vide");
+  } catch (err) {
+    console.error(`[video] ${id} : voix`, (err as Error).message?.slice(0, 300));
+    throw new PipelineError("voice_failed");
+  }
+  const audioKey = `media/generated/${userId}/${id}.mp3`;
+  try {
+    await mediaClient.send(new PutObjectCommand({ Bucket: MEDIA_BUCKET, Key: audioKey, Body: audio, ContentType: "audio/mpeg" }));
+  } catch (err) {
+    console.error(`[video] ${id} : stockage`, (err as Error).message?.slice(0, 300));
+    throw new PipelineError("storage_failed");
+  }
+  const words = timing.flatMap((l) => l.words);
+  const durationMs = videoDurationMs(words);
+  const stored: StoredScript = { scenes: [], words, sceneStartsMs: [], conte: { film, timing, textLanguage: req.textLanguage ?? req.language } };
+  await setVideoStatus(id, { status: "done", script: JSON.stringify(stored), audioKey, durationMs });
+  console.log(`[video] ${id} : conte prêt, ${film.scenes.length} scènes, ${Math.round(durationMs / 1000)} s, voix ${req.language}, écrits ${req.textLanguage ?? req.language}`);
+}
+
 /**
  * Le pipeline complet. Lève `PipelineError` ; ne marque PAS la vidéo en échec
  * lui-même : c'est l'appelant qui sait s'il reste une reprise.
  */
 export async function runPipeline(job: VideoJobData): Promise<void> {
   const { id, userId, req, voiceId, professor } = job;
+  if (storyVideoReady()) return runConte(job);
 
   // 1. Le script — ou celui d'un essai précédent, déjà payé et validé.
   const draft = (await readDraft(id)) ?? (await writeScript(job));
