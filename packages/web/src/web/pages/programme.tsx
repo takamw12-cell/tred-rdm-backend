@@ -677,7 +677,7 @@ export default function ProgrammePage() {
               <legend className="mb-1.5">{t("suggest.perDay")}</legend>
               <span className="flex gap-2">
                 {[1, 2, 3].map((n) => (
-                  <Button key={n} variant="outline" aria-pressed={data.programme?.blocksPerDay === n} disabled={setup.isPending} onClick={() => regler({ blocksPerDay: n })} className={cn("h-11 rounded-xl", data.programme?.blocksPerDay === n && "border-[#EAB308] bg-[#EAB308]/20 font-semibold")}>
+                  <Button key={n} variant="outline" aria-pressed={data.programme?.blocksPerDay === n} disabled={setup.isPending} onClick={() => regler({ blocksPerDay: n })} className={cn("h-11 rounded-xl", data.programme?.blocksPerDay === n && "border-[#EAB308] bg-[#EAB308]/20 font-semibold dark:border-[#EAB308] dark:bg-[#EAB308]/25")}>
                     {duree(n * DUREE_BLOC_MIN)}
                   </Button>
                 ))}
