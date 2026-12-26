@@ -3,7 +3,7 @@ import { followImportJob } from "@/lib/import-job";
 import { checkSelection, runImportBatch, summarize, type BatchTransport, type QueueItem } from "@/lib/import-batch";
 import { ImportQueueList, ImportQueueSummary, importErrorText } from "./import-queue";
 import { ImportWaitOverlay, type ImportWaitState } from "./import-wait-overlay";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { paywallFromResponse } from "@/lib/paywall";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -80,6 +80,7 @@ export function DocumentLibrary({
   wholeLabel = "",
   onSelect,
   tone = "page",
+  pickOnOpen = false,
 }: {
   activeId: string | null;
   semesterId?: string | null;
@@ -103,10 +104,20 @@ export function DocumentLibrary({
    * « page » (défaut) : il suit le thème, sur un fond que l'appelant fournit.
    */
   tone?: "page" | "night";
+  /** Ouvre le choix de fichiers dès l'affichage : le clic qui a ouvert le panneau suffit. */
+  pickOnOpen?: boolean;
 }) {
   const { t } = useT();
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
+  // Avant la peinture, donc encore dans le clic : Safari refuse un choix de fichiers ouvert plus tard.
+  const picked = useRef(false);
+  useLayoutEffect(() => {
+    if (!pickOnOpen || picked.current) return;
+    picked.current = true;
+    track("upload_opened");
+    inputRef.current?.click();
+  }, [pickOnOpen]);
   const [progress, setProgress] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   // L'écran d'attente (film + barre). `waitHidden` : l'étudiant l'a masqué,

@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CalendarDays, Check, ChevronRight, GalleryVerticalEnd, Loader2, MessagesSquare, PartyPopper, Upload } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { PageContainer, Reveal } from "@/components/page";
+import { DocumentLibrary } from "@/components/document-library";
+import { Modal } from "@/components/modal";
 import { CreditsChip } from "@/components/credits-chip";
 import { ExplainerVideosWidget } from "@/components/explainer-video";
 import { StreakFlame } from "@/components/streak-flame";
@@ -45,6 +47,7 @@ export default function TodayPage() {
   const identity = useIdentity();
   const [now] = useState(() => new Date());
   const today = isoToday();
+  const [adding, setAdding] = useState(false);
 
   const docs = useQuery(documentsListOptions());
   const cards = useQuery(orpc.flashcards.summary.queryOptions());
@@ -63,6 +66,8 @@ export default function TodayPage() {
   const loading = docs.isLoading || cards.isLoading || plan.isLoading;
   const step = nextStep({ docs: docCount, hasPlan: exams.length > 0, blocksLeft: open.length, cardsDue });
   const block = open[0];
+  // Programme fait le soir : il commence demain. « Tout est fait » serait faux.
+  const soon = (plan.data?.programme?.startDate ?? "") > today ? plan.data?.jours.find((j) => j.blocs.length > 0) : undefined;
   const blockTitle = (b: Block) => (b.kind === "bilan" ? t("programme.kind.bilan") : b.title);
 
   /** Pose la question dans le chat, sans l'envoyer (même contrat que pages/programme.tsx). */
@@ -78,11 +83,11 @@ export default function TodayPage() {
   };
 
   const hero = {
-    upload: { icon: Upload, title: t("today.uploadTitle"), text: t("today.uploadText"), action: t("today.uploadAction"), run: () => navigate("/courses") },
+    upload: { icon: Upload, title: t("today.uploadTitle"), text: t("today.uploadText"), action: t("today.uploadAction"), run: () => setAdding(true) },
     block: { icon: BookOpen, title: block ? blockTitle(block) : "", text: block ? `${block.code} · ${t(`programme.kind.${block.kind}`)}` : "", action: t("today.start"), run: () => block && startBlock(block) },
     cards: { icon: GalleryVerticalEnd, title: t("today.cardsTitle", { n: session }), text: t("today.cardsText"), action: t("today.start"), run: () => navigate("/flashcards") },
     plan: { icon: CalendarDays, title: t("today.planTitle"), text: t("today.planText"), action: t("today.planAction"), run: () => navigate("/programme") },
-    done: { icon: PartyPopper, title: t("today.doneTitle"), text: t("today.doneText"), action: t("today.doneAction"), run: () => navigate("/courses") },
+    done: { icon: PartyPopper, title: t(soon ? "today.soonTitle" : "today.doneTitle"), text: soon ? t("today.soonText", { date: new Date(`${soon.date}T12:00:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }) }) : t("today.doneText"), action: t("today.doneAction"), run: () => navigate("/courses") },
   }[step];
   const HeroIcon = hero.icon;
 
@@ -199,6 +204,12 @@ export default function TodayPage() {
           <ExplainerVideosWidget hideEmpty />
         </>
       )}
+
+      <Modal open={adding} onClose={() => setAdding(false)} title={t("courseHub.add")}>
+        <div className="h-[60vh]">
+          <DocumentLibrary pickOnOpen activeId={null} onSelect={() => setAdding(false)} />
+        </div>
+      </Modal>
     </PageContainer>
   );
 }

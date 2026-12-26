@@ -22,6 +22,15 @@ import { chapterOutline } from "./plan-from-subject";
 /** La « matière » des cours pas encore rangés : aucune ligne en base, le programme garde `subjectId` vide. */
 export const UNSORTED = "none";
 
+export const MAX_CODE = 20;
+/** Le nom court d'une matiere : des mots entiers, jamais « cours-test-w ». */
+export function shortCode(name: string): string {
+  const full = name.trim();
+  if (full.length <= MAX_CODE) return full;
+  const words = full.slice(0, MAX_CODE + 1).replace(/[\s\-_–,.:;/(&]+[^\s\-_–,.:;/(&]*$/, "").trim();
+  return words && words.length <= MAX_CODE ? words : `${full.slice(0, MAX_CODE - 1)}…`;
+}
+
 export interface SuggestDoc {
   id: string;
   title: string;

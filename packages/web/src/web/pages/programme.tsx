@@ -17,7 +17,7 @@ import {
   compteARebours,
   diffDays,
   finDuBloc,
-  lundiDe,
+  lundiDe, premierJour,
   pauseEntre,
   programmeIcs,
   type VueBloc,
@@ -201,7 +201,7 @@ export default function ProgrammePage() {
                 {t("programme.startLabel")}
                 <input
                   type="date"
-                  defaultValue={aujourdhui}
+                  defaultValue={premierJour(aujourdhui, maintenant)}
                   id="programme-start"
                   className="border-border bg-background mt-1.5 block w-full rounded-md border px-3 py-2 text-sm"
                 />
@@ -257,7 +257,7 @@ export default function ProgrammePage() {
       {tuiles.length > 0 ? (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
           {tuiles.map((f) => (
-            <div key={f.id} className={cn("bg-card w-[5.5rem] shrink-0 rounded-lg border border-t-4 p-2.5 shadow-sm", couleur(f.id).edge)}>
+            <div key={f.id} className={cn("bg-card max-w-44 min-w-[5.5rem] shrink-0 rounded-lg border border-t-4 p-2.5 shadow-sm", couleur(f.id).edge)}>
               <div className="font-display text-2xl leading-none font-bold tabular-nums">{f.jours === 0 ? t("programme.dayZero") : `J−${f.jours}`}</div>
               <div className="mt-1.5 truncate text-xs font-semibold">{f.code}</div>
               {f.memeJour > 1 ? <div className="text-muted-foreground text-[11px]">{t("programme.sameDay", { n: f.memeJour })}</div> : null}
@@ -853,7 +853,7 @@ function FormulaireFach({ fach, enCours, onCancel, onSave, t }: { fach: Fach | n
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block text-sm font-medium">
           {t("programme.code")}
-          <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={12} placeholder="TM3" className="border-border bg-background mt-1.5 block w-full rounded-md border px-3 py-2 text-sm" />
+          <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={20} placeholder="TM3" className="border-border bg-background mt-1.5 block w-full rounded-md border px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm font-medium sm:col-span-2">
           {t("programme.name")}

@@ -109,9 +109,14 @@ function resolve(obj: unknown, path: string): string {
   return typeof value === "string" ? value : path;
 }
 
-function interpolate(template: string, vars?: Record<string, string | number>): string {
+/**
+ * `{n}` pose la valeur ; `{n|carte|cartes}` choisit le mot selon elle.
+ * En français, 0 et 1 sont au singulier ; ailleurs, seulement 1.
+ */
+export function interpolate(template: string, vars?: Record<string, string | number>, locale: Locale = "de"): string {
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+  const one = (v: string | number | undefined) => Number(v) === 1 || (locale === "fr" && Number(v) === 0);
+  return template.replace(/\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g, (_, key: string, singular: string, plural: string) => (one(vars[key]) ? singular : plural)).replace(/\{(\w+)\}/g, (_, key: string) =>
     key in vars ? String(vars[key]) : `{${key}}`,
   );
 }
@@ -142,9 +147,9 @@ export function useT(): { t: TranslateFn; locale: Locale } {
       // sur l'allemand plutôt que d'afficher son chemin technique.
       let text = resolve(pack, key);
       if (text === key && pack !== de) text = resolve(de, key);
-      return interpolate(text, vars);
+      return interpolate(text, vars, locale);
     },
-    [pack],
+    [pack, locale],
   );
 
   return { t, locale };

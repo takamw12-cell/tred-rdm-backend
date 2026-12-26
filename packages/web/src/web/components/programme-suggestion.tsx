@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DUREE_BLOC_MIN } from "@/lib/programme-vue";
+import { DUREE_BLOC_MIN, premierJour } from "@/lib/programme-vue";
 import { programmeAdoptOptions, programmeMineKey, programmeSuggestKey, programmeSuggestOptions } from "@/queries/programme";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,11 @@ import { cn } from "@/lib/utils";
 const HOURS = [1, 2, 3] as const;
 /** Les cours pas encore rangés (`UNSORTED`, lib/programme-suggest.ts) : l'étudiant leur donne un nom. */
 const UNSORTED = "none";
+
+const minutesNow = () => {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+};
 
 export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }) {
   const { t, locale } = useT();
@@ -53,7 +58,7 @@ export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }
 
   const subjects = data.map((s) => {
     const chapters = s.chapters.map((c, i) => ({ ...c, key: `${s.subjectId}:${i}` })).map((c) => ({ ...c, on: picked[c.key] ?? c.keep }));
-    const named = s.subjectId === UNSORTED ? { name: typed ?? s.name, code: (typed ?? s.name).trim().slice(0, 12).trim() } : {};
+    const named = s.subjectId === UNSORTED ? { name: typed ?? s.name, code: (typed ?? s.name).trim() } : {};
     return { ...s, ...named, chapters, kept: chapters.filter((c) => c.on) };
   });
   const ready = subjects.filter((s) => (dates[s.subjectId] ?? "") >= today && s.code);
@@ -61,7 +66,7 @@ export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }
 
   const save = () =>
     adopt.mutate({
-      startDate: today,
+      startDate: premierJour(today, minutesNow(), ready.map((s) => dates[s.subjectId]!)),
       blocksPerDay: perDay,
       faecher: ready.map((s) => ({ subjectId: s.subjectId, code: s.code, name: s.name, examDate: dates[s.subjectId]!, chapters: s.kept.map((c) => ({ title: c.title, blocks: c.blocks })) })),
     });

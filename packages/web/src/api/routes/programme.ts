@@ -6,7 +6,7 @@ import { db } from "../database";
 import { document, studyProgram, studyProgramDone, studyProgramFach, subject } from "../database/schema";
 import { buildKlausurPlan, ETAPES_DU_BLOC, type PlanFach, type PlanReglages } from "../lib/klausur-plan";
 import { isMissingTable } from "../lib/db-missing-table";
-import { chaptersInside, cleanFileTitle, suggestChapters, UNSORTED, type SuggestDoc } from "../lib/programme-suggest";
+import { MAX_CODE, shortCode, chaptersInside, cleanFileTitle, suggestChapters, UNSORTED, type SuggestDoc } from "../lib/programme-suggest";
 
 /**
  * « Mein Klausurplan » (2026-12-22) — voir lib/klausur-plan.ts.
@@ -200,7 +200,7 @@ export const programme = {
         const at = f.name.indexOf(" – ");
         return {
           subjectId: f.id,
-          code: (at > 0 ? f.name.slice(0, at) : f.name).slice(0, 12).trim(),
+          code: shortCode(at > 0 ? f.name.slice(0, at) : f.name),
           name: (at > 0 ? f.name.slice(at + 3) : f.name).slice(0, 120),
           chapters: chapters.slice(0, MAX_CHAPITRES),
         };
@@ -215,7 +215,7 @@ export const programme = {
         startDate: jour,
         blocksPerDay: z.number().int().min(1).max(3).default(3),
         faecher: z
-          .array(z.object({ subjectId: z.string().min(1).max(64), code: z.string().trim().min(1).max(12), name: z.string().trim().min(1).max(120), examDate: jour, chapters: chapitresSchema }))
+          .array(z.object({ subjectId: z.string().min(1).max(64), code: z.string().trim().min(1).max(120), name: z.string().trim().min(1).max(120), examDate: jour, chapters: chapitresSchema }))
           .min(1)
           .max(MAX_FAECHER),
       }),
@@ -251,7 +251,7 @@ export const programme = {
             });
           if (nouveaux.length)
             await tx.insert(studyProgramFach).values(
-              nouveaux.map((f, i) => ({ id: crypto.randomUUID(), programId, userId: uid, subjectId: f.subjectId === UNSORTED ? null : f.subjectId, code: f.code, name: f.name, examDate: f.examDate, chapters: JSON.stringify(f.chapters), position: deja.length + i })),
+              nouveaux.map((f, i) => ({ id: crypto.randomUUID(), programId, userId: uid, subjectId: f.subjectId === UNSORTED ? null : f.subjectId, code: shortCode(f.code), name: f.name, examDate: f.examDate, chapters: JSON.stringify(f.chapters), position: deja.length + i })),
             );
         })
         .catch(refuserSiPasMigre);
@@ -269,7 +269,7 @@ export const programme = {
       z.object({
         id: z.string().max(64).optional(),
         subjectId: z.string().max(64).nullable().default(null),
-        code: z.string().trim().min(1).max(12),
+        code: z.string().trim().min(1).max(MAX_CODE),
         name: z.string().trim().min(1).max(120),
         examDate: jour,
         chapters: chapitresSchema.default([]),
