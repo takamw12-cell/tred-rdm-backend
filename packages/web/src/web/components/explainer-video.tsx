@@ -285,7 +285,7 @@ export function ExplainerVideoDialog({
 }
 
 /** Tableau de bord : « Meine Erklärvideos » — les vidéos sauvegardées, à relire. */
-export function ExplainerVideosWidget() {
+export function ExplainerVideosWidget({ hideEmpty = false }: { hideEmpty?: boolean }) {
   const { t, locale } = useT();
   const { data: videos = [] } = useQuery({ queryKey: SAVED_KEY, queryFn: listSavedExplainerVideos, staleTime: 60_000 });
   const [open, setOpen] = useState<ExplainerState | null>(null);
@@ -296,6 +296,7 @@ export function ExplainerVideosWidget() {
     setOpen(video ? { phase: "done", video } : { phase: "error", code: "generic" });
   };
 
+  if (hideEmpty && videos.length === 0) return null;
   return (
     <Card className="rounded-2xl" data-slot="card" data-tour="explainer-videos">
       <CardContent className="pt-0">

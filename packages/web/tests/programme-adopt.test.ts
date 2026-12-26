@@ -45,7 +45,8 @@ beforeAll(async () => {
   await doc("d2", "lena", "tm3", "TM3_KAP_01_Vers_2.1", "vorlesung", "[[SEITE 1]]\nTechnische Mechanik\n01. Kinematik des Massenpunktes", 21);
   await doc("d3", "lena", "tm3", "Klausur 2023", "klausur", "Aufgabe 1", 4);
   await doc("d4", "lena", "skript", "Skript", "vorlesung", "[[SEITE 1]]\n1 Folgen und Reihen\n[[SEITE 30]]\n2 Integrale\n[[SEITE 60]]\n3 Vektoren", 80);
-  await client.execute("INSERT INTO document (id,user_id,subject_id,title,kind,text_content,page_count) VALUES ('d6','neu',NULL,'cours-waerme.txt','vorlesung','Wärme',1)");
+  await client.execute("INSERT INTO document (id,user_id,subject_id,title,kind,text_content,page_count) VALUES ('d6','neu',NULL,'cours-waerme.txt','other','Wärme',1)");
+  await doc("d7", "lena", "tm3", "Notizen", "other", "Notizen", 3);
   await doc("d5", "jonas", "fremd", "01 Optik", "vorlesung", "Optik", 10);
 });
 afterAll(() => {

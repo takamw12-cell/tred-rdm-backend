@@ -162,17 +162,21 @@ export const programme = {
       db.select({ id: subject.id, name: subject.name }).from(subject).where(eq(subject.userId, uid)).orderBy(asc(subject.position)),
       db
         // Le debut du texte suffit : neuf matieres font deja des dizaines de Mo de texte.
-        .select({ id: document.id, subjectId: document.subjectId, title: document.title, pageCount: document.pageCount, head: sql<string>`substr(${document.textContent}, 1, 3000)` })
+        .select({ id: document.id, subjectId: document.subjectId, title: document.title, kind: document.kind, pageCount: document.pageCount, head: sql<string>`substr(${document.textContent}, 1, 3000)` })
         .from(document)
-        .where(and(eq(document.userId, uid), eq(document.kind, "vorlesung"))),
+        .where(and(eq(document.userId, uid), inArray(document.kind, ["vorlesung", "other"]))),
       programmeDe(uid),
     ]);
     const deja = prog
       ? new Set((await db.select({ subjectId: studyProgramFach.subjectId }).from(studyProgramFach).where(eq(studyProgramFach.programId, prog.id))).map((f) => f.subjectId))
       : new Set<string | null>();
 
+    // « other » : le nom du fichier ne disait rien (« V05.pdf »). Ces documents
+    // ne comptent que si la matiere n'a aucun cours reconnu.
+    const reconnus = new Set(docs.filter((d) => d.kind === "vorlesung").map((d) => d.subjectId));
+    const cours = docs.filter((d) => d.kind === "vorlesung" || !reconnus.has(d.subjectId));
     const parFach = new Map<string, SuggestDoc[]>();
-    for (const d of docs) parFach.set(d.subjectId ?? UNSORTED, [...(parFach.get(d.subjectId ?? UNSORTED) ?? []), { id: d.id, title: d.title, pageCount: d.pageCount ?? 0, head: d.head ?? "" }]);
+    for (const d of cours) parFach.set(d.subjectId ?? UNSORTED, [...(parFach.get(d.subjectId ?? UNSORTED) ?? []), { id: d.id, title: d.title, pageCount: d.pageCount ?? 0, head: d.head ?? "" }]);
 
     const libres = faecher.filter((f) => !deja.has(f.id)).slice(0, MAX_FAECHER);
     // Un nouvel etudiant n'a encore rien range : ses cours forment une matiere
