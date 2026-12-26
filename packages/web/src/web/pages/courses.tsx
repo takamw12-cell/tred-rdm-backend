@@ -102,9 +102,9 @@ export default function CoursesPage() {
                         </span>
                         {label !== code && <span className="text-muted-foreground line-clamp-2 text-sm">{label}</span>}
                         <span className="text-muted-foreground mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 text-sm">
-                          <Fact icon={BookOpen} n={s.docs.length} label={t("courseHub.docs")} />
-                          <Fact icon={GalleryVerticalEnd} n={s.cards} label={t("courseHub.cards")} />
-                          <Fact icon={Clapperboard} n={s.videos} label={t("courseHub.videos")} />
+                          <Fact icon={BookOpen} n={s.docs.length} label={t("courseHub.docs", { n: s.docs.length })} />
+                          <Fact icon={GalleryVerticalEnd} n={s.cards} label={t("courseHub.cards", { n: s.cards })} />
+                          <Fact icon={Clapperboard} n={s.videos} label={t("courseHub.videos", { n: s.videos })} />
                         </span>
                       </Card>
                     </Link>
@@ -118,7 +118,7 @@ export default function CoursesPage() {
 
       <Modal open={adding} onClose={() => setAdding(false)} title={t("courseHub.add")}>
         <div className="h-[60vh]">
-          <DocumentLibrary activeId={null} subjectId={current && current.id !== NONE ? current.id : null} subjectName={current?.name ?? ""} onSelect={() => setAdding(false)} />
+          <DocumentLibrary pickOnOpen activeId={null} subjectId={current && current.id !== NONE ? current.id : null} subjectName={current?.name ?? ""} onSelect={() => setAdding(false)} />
         </div>
       </Modal>
     </PageContainer>
@@ -161,8 +161,8 @@ function SubjectView({ subject, name, upload }: { subject: { id: string; color: 
 
       {(subject.cards > 0 || subject.videos > 0) && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
-          {subject.cards > 0 && <Door to={`/flashcards?fach=${encodeURIComponent(subject.id)}`} icon={GalleryVerticalEnd} title={t("courseHub.reviewCards")} text={`${subject.cards} ${t("courseHub.cards")}`} />}
-          {subject.videos > 0 && <Door to={`/videos?fach=${encodeURIComponent(subject.id)}`} icon={Clapperboard} title={t("courseHub.watchVideos")} text={`${subject.videos} ${t("courseHub.videos")}`} />}
+          {subject.cards > 0 && <Door to={`/flashcards?fach=${encodeURIComponent(subject.id)}`} icon={GalleryVerticalEnd} title={t("courseHub.reviewCards")} text={`${subject.cards} ${t("courseHub.cards", { n: subject.cards })}`} />}
+          {subject.videos > 0 && <Door to={`/videos?fach=${encodeURIComponent(subject.id)}`} icon={Clapperboard} title={t("courseHub.watchVideos")} text={`${subject.videos} ${t("courseHub.videos", { n: subject.videos })}`} />}
         </div>
       )}
 

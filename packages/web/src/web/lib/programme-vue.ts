@@ -298,3 +298,14 @@ export function programmeIcs(o: OptionsIcs): string {
   l.push("END:VCALENDAR");
   return `${l.map(plie).join("\r\n")}\r\n`;
 }
+
+/**
+ * Le premier jour d'un programme cree maintenant : aujourd'hui tant que le
+ * premier bloc n'est pas termine, sinon demain. Un examen demain (ou avant)
+ * garde aujourd'hui : c'est le seul jour qui reste.
+ */
+export function premierJour(aujourdhui: string, maintenantMin: number, examens: readonly string[] = [], premierBloc = "08:30"): string {
+  const demain = addDays(aujourdhui, 1);
+  const fini = maintenantMin >= (minutesDe(premierBloc) ?? 0) + DUREE_BLOC_MIN;
+  return fini && examens.every((d) => d > demain) ? demain : aujourdhui;
+}
