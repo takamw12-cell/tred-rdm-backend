@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Download, Plus, Trash2, X } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Download, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,8 +26,10 @@ import {
   programmeMineKey,
   programmeMineOptions,
   programmeRemoveFachOptions,
+  programmeRemoveOptions,
   programmeSaveFachOptions,
   programmeSetupOptions,
+  programmeSuggestKey,
   programmeToggleOptions,
 } from "@/queries/programme";
 
@@ -106,11 +108,15 @@ export default function ProgrammePage() {
   const [, navigate] = useLocation();
   const { data, isLoading } = useQuery(programmeMineOptions());
 
-  const rafraichir = () => void qc.invalidateQueries({ queryKey: programmeMineKey() });
+  const rafraichir = () => {
+    void qc.invalidateQueries({ queryKey: programmeMineKey() });
+    void qc.invalidateQueries({ queryKey: programmeSuggestKey() });
+  };
   const setup = useMutation({ ...programmeSetupOptions(), onSuccess: rafraichir });
   const saveFach = useMutation({ ...programmeSaveFachOptions(), onSuccess: rafraichir });
   const removeFach = useMutation({ ...programmeRemoveFachOptions(), onSuccess: rafraichir });
-  const toggle = useMutation({ ...programmeToggleOptions(), onSuccess: rafraichir });
+  const removeAll = useMutation({ ...programmeRemoveOptions(), onSuccess: rafraichir });
+  const toggle = useMutation({ ...programmeToggleOptions(), onSuccess: () => void qc.invalidateQueries({ queryKey: programmeMineKey() }) });
 
   const aujourdhui = aujourdhuiIso();
   const [semaine, setSemaine] = useState(() => lundiDe(aujourdhuiIso()));
@@ -177,6 +183,14 @@ export default function ProgrammePage() {
     }
     navigate("/chat");
   };
+  /** Change un réglage et garde les autres. Les coches restent : un bloc nomme le travail, pas le jour. */
+  const regler = (v: { startDate?: string; blocksPerDay?: number }) => {
+    const p = data?.programme;
+    if (!p) return;
+    const n = v.blocksPerDay ?? p.blocksPerDay;
+    const slots = p.slots.length >= n ? p.slots : ["08:30", "11:15", "15:00"].slice(0, Math.max(n, p.slots.length));
+    setup.mutate({ startDate: v.startDate ?? p.startDate, blocksPerDay: n, daysPerWeek: p.daysPerWeek, slots: [...slots], rest: [...(p.rest ?? [])] });
+  };
   const versSemaine = () => {
     setSemaine(lundiDe(aujourdhui));
     document.getElementById("programme-semaine")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -233,7 +247,8 @@ export default function ProgrammePage() {
   return (
     <div className="mx-auto min-h-screen w-full max-w-6xl space-y-6 p-4 md:p-8">
       {/* ── L'en-tête : la date, et la prochaine Klausur en une phrase. ── */}
-      <header className="space-y-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1.5">
         <h1 className="font-display text-2xl font-bold tracking-tight first-letter:uppercase md:text-3xl">{dateLongue(aujourdhui)}</h1>
         <p className="text-muted-foreground text-sm">
           {prochain ? (
@@ -251,6 +266,10 @@ export default function ProgrammePage() {
             t("programme.lede")
           )}
         </p>
+        </div>
+        <Button variant="outline" className="h-11 rounded-xl" onClick={() => document.getElementById("programme-modifier")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+          <Pencil className="size-4" /> {t("programme.change")}
+        </Button>
       </header>
 
       {/* ── Un compte à rebours par matière. ── */}
@@ -590,7 +609,7 @@ export default function ProgrammePage() {
       />
 
       {/* ── Les matières : la saisie. ── */}
-      <section className="space-y-3">
+      <section id="programme-modifier" className="scroll-mt-20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-semibold">{t("programme.subjects")}</h2>
           <Button size="sm" variant="outline" onClick={() => setEdite("nouveau")}>
@@ -621,7 +640,7 @@ export default function ProgrammePage() {
                 return (
                   <div key={f.id} className="flex flex-wrap items-center gap-3 p-4">
                     <span className={cn("rounded px-2 py-0.5 font-mono text-xs", couleur(f.id).soft, couleur(f.id).ink)}>{f.code}</span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-40">
                       <div className="truncate text-sm font-medium">{f.name}</div>
                       <div className="text-muted-foreground text-xs tabular-nums">
                         {dateCourte(f.examDate)} · {reste < 0 ? t("programme.past") : t("programme.inDays", { n: reste })} · {t("programme.chapters", { n: f.chapters.length })}
@@ -631,7 +650,7 @@ export default function ProgrammePage() {
                       <Button size="sm" variant="ghost" onClick={() => setEdite(f)}>
                         {t("programme.edit")}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => removeFach.mutate({ id: f.id })} aria-label={t("programme.delete")}>
+                      <Button size="sm" variant="ghost" disabled={removeFach.isPending} onClick={() => window.confirm(t("programme.deleteConfirm", { name: f.name })) && removeFach.mutate({ id: f.id })} aria-label={t("programme.delete")}>
                         <Trash2 className="size-4" />
                       </Button>
                     </div>
@@ -639,6 +658,39 @@ export default function ProgrammePage() {
                 );
               })
           )}
+        </Card>
+
+        <Card className="gap-4 p-4 py-4">
+          <h3 className="text-sm font-semibold">{t("programme.settings")}</h3>
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+            <label className="block text-sm">
+              {t("programme.startLabel")}
+              <input
+                type="date"
+                key={data.programme.startDate}
+                defaultValue={data.programme.startDate}
+                onBlur={(e) => e.target.value && e.target.value !== data.programme?.startDate && regler({ startDate: e.target.value })}
+                className="border-border bg-background mt-1.5 block h-11 rounded-lg border px-3"
+              />
+            </label>
+            <fieldset className="text-sm">
+              <legend className="mb-1.5">{t("suggest.perDay")}</legend>
+              <span className="flex gap-2">
+                {[1, 2, 3].map((n) => (
+                  <Button key={n} variant="outline" aria-pressed={data.programme?.blocksPerDay === n} disabled={setup.isPending} onClick={() => regler({ blocksPerDay: n })} className={cn("h-11 rounded-xl", data.programme?.blocksPerDay === n && "border-[#EAB308] bg-[#EAB308]/20 font-semibold")}>
+                    {duree(n * DUREE_BLOC_MIN)}
+                  </Button>
+                ))}
+              </span>
+            </fieldset>
+          </div>
+          <div className="border-t pt-4">
+            <Button variant="outline" disabled={removeAll.isPending} onClick={() => window.confirm(t("programme.removeAllConfirm")) && removeAll.mutate({})} className="text-destructive h-11 rounded-xl">
+              <Trash2 className="size-4" /> {t("programme.removeAll")}
+            </Button>
+            <p className="text-muted-foreground mt-2 text-xs">{t("programme.removeAllHint")}</p>
+          </div>
+          {setup.isError || removeAll.isError || removeFach.isError ? <p role="alert" className="text-destructive text-sm">{t("programme.changeError")}</p> : null}
         </Card>
       </section>
     </div>

@@ -1668,6 +1668,13 @@ export const de = {
     error: "Der Plan konnte nicht gespeichert werden. Versuch es noch einmal.",
   },
   programme: {
+    change: "Plan ändern",
+    deleteConfirm: "„{name}“ aus deinem Plan entfernen? Deine Unterlagen bleiben in TRED.",
+    settings: "Einstellungen",
+    removeAll: "Ganzen Plan löschen",
+    removeAllConfirm: "Ganzen Plan löschen? Fächer, Termine und abgehakte Blöcke werden gelöscht. Deine Unterlagen, Karten und Videos bleiben.",
+    removeAllHint: "Deine Unterlagen, Karten und Videos bleiben.",
+    changeError: "Die Änderung hat nicht geklappt. Versuch es noch einmal.",
     byHand: "Oder Fächer selbst eintragen",
     title: "Mein Klausurplan",
     lede: "Deine Fächer, deine Prüfungstermine, deine Kapitel. TRED ordnet sie zu Blöcken — du siehst, was heute dran ist.",
