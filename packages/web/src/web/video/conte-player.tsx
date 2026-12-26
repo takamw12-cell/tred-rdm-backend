@@ -96,7 +96,7 @@ export default function ContePlayer({ video, layout }: { video: ExplainerVideo; 
           </button>
         )}
       </div>
-      {VOICE_CREDIT[video.language] && (
+      {video.conte?.voice !== "victoria" && VOICE_CREDIT[video.language] && (
         <p className="text-muted-foreground text-xs">
           {t("explainer.voiceBy")} {VOICE_CREDIT[video.language]}
         </p>

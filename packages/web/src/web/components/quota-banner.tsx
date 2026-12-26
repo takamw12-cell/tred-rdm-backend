@@ -38,6 +38,8 @@ import { cn } from "@/lib/utils";
 
 /** En dessous de ce reste, on prévient. Un cinquième du forfait. */
 const SEUIL = 0.2;
+/** Sans forfait : on prévient quand il ne reste plus assez pour une vidéo (5 crédits). */
+const LOW = 4;
 
 export function QuotaBanner() {
   const { t } = useT();
@@ -47,6 +49,21 @@ export function QuotaBanner() {
   if (!data) return null;
 
   const { monthlyRemaining, monthlyLimit, purchasedCredits } = data;
+
+  // ── Pas de forfait mensuel : le compte vit sur ses crédits ──────────────
+  // (tous les comptes depuis le 18 nov. 2026). Parler d'un « forfait épuisé »
+  // serait faux dès le premier jour. Au-dessus de LOW, il n'y a rien à dire.
+  if (monthlyLimit <= 0) {
+    if (purchasedCredits > LOW) return null;
+    return (
+      <Bandeau
+        ton={purchasedCredits > 0 ? "credits" : "vide"}
+        icone={purchasedCredits > 0 ? <Wallet className="size-4 shrink-0" /> : <AlertTriangle className="size-4 shrink-0" />}
+        texte={purchasedCredits > 0 ? t("quota.lowCredits", { count: purchasedCredits }) : t("quota.noCredits")}
+        lien={{ href: "/credits", libelle: t("quota.topUp") }}
+      />
+    );
+  }
 
   // ── Le quota est épuisé, mais il reste des crédits ──────────────────────
   // Le cas qui coûte de l'argent sans le dire. Non masquable.

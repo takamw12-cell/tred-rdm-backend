@@ -45,6 +45,7 @@ beforeAll(async () => {
   await doc("d2", "lena", "tm3", "TM3_KAP_01_Vers_2.1", "vorlesung", "[[SEITE 1]]\nTechnische Mechanik\n01. Kinematik des Massenpunktes", 21);
   await doc("d3", "lena", "tm3", "Klausur 2023", "klausur", "Aufgabe 1", 4);
   await doc("d4", "lena", "skript", "Skript", "vorlesung", "[[SEITE 1]]\n1 Folgen und Reihen\n[[SEITE 30]]\n2 Integrale\n[[SEITE 60]]\n3 Vektoren", 80);
+  await client.execute("INSERT INTO document (id,user_id,subject_id,title,kind,text_content,page_count) VALUES ('d6','neu',NULL,'cours-waerme.txt','vorlesung','Wärme',1)");
   await doc("d5", "jonas", "fremd", "01 Optik", "vorlesung", "Optik", 10);
 });
 afterAll(() => {
@@ -84,5 +85,14 @@ describe("programme proposé", () => {
     expect(mine.jours.find((j) => j.date === "2027-01-04")!.blocs).toHaveLength(2);
     const reste = (await run(programme.suggest)) as { subjectId: string }[];
     expect(reste.map((x) => x.subjectId)).toEqual(["skript"]);
+  });
+
+  test("un cours pas encore rangé donne quand même un programme", async () => {
+    user = "neu";
+    const s = (await run(programme.suggest)) as { subjectId: string; chapters: unknown[] }[];
+    expect(s.map((x) => [x.subjectId, x.chapters.length])).toEqual([["none", 1]]);
+    expect(await run(programme.adopt, { startDate: "2027-01-04", blocksPerDay: 1, faecher: [fach("none", "Wärme")] })).toMatchObject({ added: 1 });
+    expect((await client.execute("SELECT subject_id s, name FROM study_program_fach WHERE user_id='neu'")).rows[0]).toMatchObject({ s: null, name: "Wärme" });
+    expect(await run(programme.suggest)).toEqual([]);
   });
 });

@@ -16,7 +16,7 @@ import {
 import { safeErrorMessage } from "./api/lib/db-retry";
 import { logImportFailure } from "./api/lib/queue/import-failure";
 import { discardImportFile, processImport } from "./api/lib/queue/import-job";
-import { failVideo, PipelineError, runPipeline, videoErrorCode } from "./api/video/pipeline";
+import { failVideo, PipelineError, refundVideo, runPipeline, videoErrorCode } from "./api/video/pipeline";
 
 /**
  * Le worker : même code que le service web, autre point d'entrée.
@@ -89,6 +89,7 @@ videoWorker.on("failed", (job, err) => {
   // C'est ici, et seulement après la dernière reprise, que la vidéo devient
   // `failed` pour l'étudiant, avec un code que le navigateur sait traduire.
   if (job && final) void failVideo(job.data.id, videoErrorCode(err.message)).catch(() => {});
+  if (job && final) void refundVideo(job.data).catch((e) => console.error(`[worker] vidéo ${job.id} : crédits non rendus`, safeErrorMessage(e, 200)));
 });
 
 const workers: Worker[] = [importWorker, videoWorker];

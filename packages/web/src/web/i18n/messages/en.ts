@@ -1081,6 +1081,8 @@ export const en: Messages = {
     shared: "Shared with course",
   },
   quota: {
+    lowCredits: "You have {count} credits left. A question costs 1 credit, a video 5.",
+    noCredits: "You have no credits left.",
     nearLimit: "{count} of {limit} questions left this month.",
     payingFromCredits:
       "This month's allowance is used up. Further questions are paid from your credits — {count} left.",
@@ -1649,6 +1651,7 @@ export const en: Messages = {
     importFailed: "The copy failed. Try again later.",
   },
   suggest: {
+    subjectName: "Subject name",
     title: "Your plan is almost ready",
     text: "TRED has read your courses. Enter the date of each exam, then click the button.",
     chapters: "{n} chapters · about {h} h",

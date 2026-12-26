@@ -208,6 +208,12 @@ lit. b DSGVO. Drittlandtransfer auf Grundlage der Standardvertragsklauseln
 (Art. 46 Abs. 2 lit. c DSGVO). Datenschutzerklärung von ElevenLabs:
 https://elevenlabs.io/privacy-policy
 
+Erklärvideos mit Stimme: Lässt du dir eine Antwort als Video erklären,
+übermitteln wir den gesprochenen Text des Videos an ElevenLabs, Inc. (USA). Er
+wird aus deiner Frage und Auszügen deiner Unterlagen erstellt; deinen Namen und
+deine E-Mail-Adresse übermitteln wir nicht. Rechtsgrundlage und Garantien wie beim
+Vorlesen mit Premium-Stimme.
+
 Lade keine besonders sensiblen Daten hoch (Gesundheitsdaten, Ausweisdokumente).
 Die Lernfunktion ist dafür nicht vorgesehen.
 
@@ -238,7 +244,7 @@ Cloudflare Germany GmbH bzw. Cloudflare, Inc. (Objektspeicher R2,
 Originaldateien; Speicherregion EU),
 Anthropic PBC (Sprachmodell, USA), Mathpix, Inc. (Texterkennung bei
 hochgeladenen Fotos, USA), Replicate, Inc. (Bild-/Videoerzeugung, USA),
-ElevenLabs, Inc. (Sprachausgabe, nur bei Premium-Stimme, USA), PostHog Inc.
+ElevenLabs, Inc. (Sprachausgabe bei Premium-Stimme und Erklärvideos, USA), PostHog Inc.
 (Produkt-Analyse, nur mit Einwilligung, Server EU), Resend (E-Mail-Versand, USA),
 Stripe Payments Europe Ltd. (Zahlungen, Irland), Google Ireland Ltd.
 (Werbung im Gratis-Tarif, nur wenn aktiviert, siehe 2.11), Expo / 650 Industries Inc.
@@ -276,7 +282,7 @@ Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer
 funktionsfähigen, bedarfsgerechten Anwendung). Du kannst dem jederzeit
 widersprechen — eine E-Mail an uns genügt.
 
-Stand: 05.11.2026`,
+Stand: 26.12.2026`,
 
   /* ══════════════════════════════════════════════════════════════════════ */
 

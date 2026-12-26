@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
  */
 
 const HOURS = [1, 2, 3] as const;
+/** Les cours pas encore rangés (`UNSORTED`, lib/programme-suggest.ts) : l'étudiant leur donne un nom. */
+const UNSORTED = "none";
 
 export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }) {
   const { t, locale } = useT();
@@ -32,6 +34,7 @@ export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }
   const [dates, setDates] = useState<Record<string, string>>({});
   /** Les cases que l'étudiant a changées : « matière:document » → coché. */
   const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [typed, setTyped] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [perDay, setPerDay] = useState<1 | 2 | 3>(2);
 
@@ -50,9 +53,10 @@ export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }
 
   const subjects = data.map((s) => {
     const chapters = s.chapters.map((c, i) => ({ ...c, key: `${s.subjectId}:${i}` })).map((c) => ({ ...c, on: picked[c.key] ?? c.keep }));
-    return { ...s, chapters, kept: chapters.filter((c) => c.on) };
+    const named = s.subjectId === UNSORTED ? { name: typed ?? s.name, code: (typed ?? s.name).trim().slice(0, 12).trim() } : {};
+    return { ...s, ...named, chapters, kept: chapters.filter((c) => c.on) };
   });
-  const ready = subjects.filter((s) => (dates[s.subjectId] ?? "") >= today);
+  const ready = subjects.filter((s) => (dates[s.subjectId] ?? "") >= today && s.code);
   const hours = (blocks: number) => Math.round((blocks * DUREE_BLOC_MIN) / 60).toLocaleString(locale);
 
   const save = () =>
@@ -75,7 +79,18 @@ export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }
             <li key={s.subjectId} className="px-5 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div className="min-w-0 flex-1 basis-40">
-                  <p className="font-semibold">{s.code}</p>
+                  {s.subjectId === UNSORTED ? (
+                    <input
+                      value={s.name}
+                      maxLength={120}
+                      onChange={(e) => setTyped(e.target.value)}
+                      aria-label={t("suggest.subjectName")}
+                      placeholder={t("suggest.subjectName")}
+                      className="bg-background h-11 w-full max-w-sm rounded-lg border px-3 font-semibold"
+                    />
+                  ) : (
+                    <p className="font-semibold">{s.code}</p>
+                  )}
                   <button
                     type="button"
                     disabled={s.chapters.length === 0}
@@ -88,7 +103,7 @@ export function ProgrammeSuggestion({ existing = false }: { existing?: boolean }
                   </button>
                 </div>
                 <label className="text-sm">
-                  <span className="sr-only">{`${t("programme.examDate")} ${s.code}`}</span>
+                  <span className={s.subjectId === UNSORTED ? "text-muted-foreground mb-1 block text-xs" : "sr-only"}>{`${t("programme.examDate")} ${s.subjectId === UNSORTED ? "" : s.code}`}</span>
                   <input
                     type="date"
                     min={today}

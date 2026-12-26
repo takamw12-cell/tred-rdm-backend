@@ -1081,6 +1081,8 @@ export const fr: Messages = {
     shared: "Partagé au cours",
   },
   quota: {
+    lowCredits: "Il te reste {count} crédits. Une question coûte 1 crédit, une vidéo 5.",
+    noCredits: "Tu n'as plus de crédits.",
     nearLimit: "Il te reste {count} questions sur {limit} ce mois-ci.",
     payingFromCredits:
       "Ton forfait du mois est épuisé. Les questions suivantes sont payées sur ton solde — il t'en reste {count}.",
@@ -1649,6 +1651,7 @@ export const fr: Messages = {
     importFailed: "La copie a échoué. Réessaie plus tard.",
   },
   suggest: {
+    subjectName: "Nom de la matière",
     title: "Ton programme est presque prêt",
     text: "TRED a lu tes cours. Donne la date de chaque examen, puis clique sur le bouton.",
     chapters: "{n} chapitres · environ {h} h",

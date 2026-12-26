@@ -50,6 +50,8 @@ export interface ImportJobResult {
 }
 
 export interface VideoJobData {
+  /** Les crédits pris au lancement, à rendre si la vidéo échoue pour de bon. */
+  charged?: number;
   /** Identifiant de la ligne `generated_video` (c'est aussi le jobId). */
   id: string;
   userId: string;

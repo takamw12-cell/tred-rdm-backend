@@ -5,7 +5,7 @@ import { spreadWords, type ConteLine, type ConteTiming } from "./conte";
 import { discard, envMs, runPython, workDir } from "./video-engine";
 
 /**
- * La voix GRATUITE des vidéos conte : Piper, un programme libre qui tourne sur
+ * La voix GRATUITE de secours des vidéos conte (voir story-voice.ts) : Piper, un programme libre qui tourne sur
  * notre serveur. Aucun texte ne part chez un tiers, aucune facture.
  *
  * Seules des voix dont la licence permet un usage commercial sont ici (fiches
@@ -41,9 +41,6 @@ export function freeVoiceLanguages(env: Env = process.env): string[] {
   if (!piperPython(env)) return [];
   return Object.keys(PIPER_VOICES).filter((lang) => existsSync(join(voicesDir(env), `${PIPER_VOICES[lang]}.onnx`)));
 }
-
-/** Le style conte est actif dès que la voix gratuite est installée. `VIDEO_STORY=off` rend l'ancien lecteur. */
-export const storyVideoReady = (env: Env = process.env): boolean => env.VIDEO_STORY?.trim().toLowerCase() !== "off" && freeVoiceLanguages(env).length > 0;
 
 /**
  * Les mots que Piper prononce mal, réécrits pour l'oreille seulement : l'écran

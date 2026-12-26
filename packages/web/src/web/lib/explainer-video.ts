@@ -29,7 +29,7 @@ export interface ExplainerVideo {
   videoUrl?: string | null;
   style?: DrawStyle | null;
   /** Vidéo conte : l'histoire, ses instants et la langue des écrits (`language` est celle de la voix). */
-  conte?: { film: ConteFilm; timing: ConteTiming[]; textLanguage: string } | null;
+  conte?: { film: ConteFilm; timing: ConteTiming[]; textLanguage: string; voice?: "victoria" | "piper" } | null;
 }
 
 /** Les deux langues d'une vidéo conte, choisies séparément par l'étudiant. */

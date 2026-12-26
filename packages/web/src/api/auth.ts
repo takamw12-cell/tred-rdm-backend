@@ -88,6 +88,9 @@ if (process.env.NODE_ENV === "production" && !verifyByMail) {
  * de réglage), sinon l'allemand. Ne lève jamais.
  */
 async function langOf(userId: string, request?: Request): Promise<MailLang> {
+  // La langue de la page d'inscription, d'abord : un compte neuf est rangé en « de » par défaut.
+  const chosen = request?.headers.get("x-tred-locale");
+  if (chosen && /^[a-z]{2}$/.test(chosen)) return mailLang(chosen);
   try {
     const rows = await db
       .select({ locale: userAccess.locale })
