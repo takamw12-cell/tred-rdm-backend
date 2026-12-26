@@ -4,6 +4,7 @@ import { BookOpen, CalendarDays, Check, ChevronRight, GalleryVerticalEnd, Loader
 import { Link, useLocation } from "wouter";
 import { PageContainer, Reveal } from "@/components/page";
 import { CreditsChip } from "@/components/credits-chip";
+import { ExplainerVideosWidget } from "@/components/explainer-video";
 import { StreakFlame } from "@/components/streak-flame";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -195,6 +196,7 @@ export default function TodayPage() {
               <Door to="/chat" icon={MessagesSquare} title={t("nav.ask")} text={t("today.askDoor")} />
             </nav>
           </Reveal>
+          <ExplainerVideosWidget hideEmpty />
         </>
       )}
     </PageContainer>
