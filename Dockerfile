@@ -141,6 +141,22 @@ RUN python3 -m venv /opt/video-engine \
  && command -v ffmpeg > /dev/null \
  && echo "chaine video complete"
 
+# « Als Video erklären » en style conte — la voix gratuite (Piper).
+#
+# Un environnement à part, dans /opt/piper (`IMAGE_PYTHON` de lib/free-voice.ts),
+# et sept voix libres de droits à révision fixe, empreintes vérifiées : environ
+# 600 Mo. Un essai de voix à la construction : une image muette échoue ICI.
+# Pour revenir en arrière : retirer ce bloc, ou poser VIDEO_STORY=off.
+COPY packages/web/src/api/video-engine/requirements-piper.txt packages/web/src/api/video-engine/piper-voices.sha256 packages/web/src/api/video-engine/fetch_voices.py packages/web/src/api/video-engine/speak_piper.py /tmp/piper/
+RUN python3 -m venv /opt/piper \
+ && /opt/piper/bin/pip install --no-cache-dir --disable-pip-version-check -r /tmp/piper/requirements-piper.txt \
+ && /opt/piper/bin/python /tmp/piper/fetch_voices.py /tmp/piper/piper-voices.sha256 /opt/piper/voices \
+ && echo '{"segments":[{"text":"Die Schraube hält alles zusammen.","gap_ms":0}]}' \
+  | /opt/piper/bin/python -I -B -X utf8 /tmp/piper/speak_piper.py --model /opt/piper/voices/de_DE-thorsten-medium.onnx --out /tmp/piper/test.mp3 | grep -q '"ok": true' \
+ && test -s /tmp/piper/test.mp3 \
+ && rm -rf /tmp/piper \
+ && echo "voix gratuite operationnelle"
+
 # Vérification à la construction, pas à la première question d'un étudiant.
 # Une image sans circuitikz doit échouer ICI, où on la regarde, et non six
 # heures plus tard sur un schéma qui ne s'affiche pas.

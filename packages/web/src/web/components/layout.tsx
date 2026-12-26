@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import {
-  LayoutGrid,
-  Menu,
-  MessagesSquare,
-  PenSquare,
-  PanelLeftOpen,
-  X,
-  Search,
-  Eye, CalendarDays } from "lucide-react";
-import { SidebarContent } from "@/components/sidebar";
+import { Eye, Menu, PanelLeftOpen, Search, X } from "lucide-react";
+import { SidebarContent, primaryNav } from "@/components/sidebar";
 import { OnboardingGuide } from "@/components/onboarding-guide";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
@@ -82,7 +74,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   // Salle sombre : le Dashboard et le Hörsaal (/chat), où la photo de la
   // filière se voit sous un voile sombre (dynamic-background.tsx, « vivid »).
-  const darkRoom = location.startsWith("/dashboard") || location.startsWith("/chat");
+  const darkRoom = location.startsWith("/dashboard") || location.startsWith("/overview") || location.startsWith("/chat");
   // Mode immersif (Dashboard seulement) : 15 s sans souris, clavier ni toucher,
   // et toute l'interface s'efface ; il ne reste que le fond, qui continue de
   // tourner. La première action la fait revenir.
@@ -136,7 +128,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       // sur sombre (styles.css, [data-room="dark"]).
       data-room={darkRoom ? "dark" : undefined}
     >
-      <DynamicBackground variant={darkRoom ? "vivid" : "calm"} />
+      <DynamicBackground variant={darkRoom ? "vivid" : "calm"} still={location.startsWith("/flashcards")} />
       {/* ── Colonne PC ────────────────────────────────────────────────
           `hidden lg:flex` sur le conteneur, jamais sur le panneau : c'est ce
           qui empêche le panneau de disparaître à mi-largeur. La largeur
@@ -295,12 +287,6 @@ function BottomNav() {
   const { t } = useT();
   const [location] = useLocation();
 
-  const items = [
-    { to: "/dashboard", icon: LayoutGrid, key: "nav.dashboard" },
-    { to: "/programme", icon: CalendarDays, key: "nav.programme" },
-    { to: "/chat", icon: MessagesSquare, key: "nav.chat" },
-    { to: "/exercises", icon: PenSquare, key: "nav.exercises" },
-  ] as const;
 
   return (
     <nav
@@ -308,7 +294,8 @@ function BottomNav() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label={t("nav.menu")}
     >
-      {items.map(({ to, icon: Icon, key }) => {
+      {/* Les quatre mêmes entrées que le menu (sidebar.tsx) ; le reste est dans le tiroir. */}
+      {primaryNav.map(({ to, icon: Icon, key }) => {
         const active = location === to || location.startsWith(`${to}/`);
         return (
           <Link

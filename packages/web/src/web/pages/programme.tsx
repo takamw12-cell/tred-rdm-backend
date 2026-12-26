@@ -5,6 +5,7 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, Download, Plus, Trash2,
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ProgrammeSuggestion } from "@/components/programme-suggestion";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -191,28 +192,34 @@ export default function ProgrammePage() {
       <div className="mx-auto min-h-screen w-full max-w-3xl space-y-6 p-6 md:p-8">
         <h1 className="font-display text-2xl font-bold tracking-tight">{t("programme.title")}</h1>
         <p className="text-muted-foreground max-w-prose text-sm">{t("programme.emptyLede")}</p>
-        <Card className="space-y-4 p-5">
-          <label className="block text-sm font-medium">
-            {t("programme.startLabel")}
-            <input
-              type="date"
-              defaultValue={aujourdhui}
-              id="programme-start"
-              className="border-border bg-background mt-1.5 block w-full rounded-md border px-3 py-2 text-sm"
-            />
-          </label>
-          <p className="text-muted-foreground text-xs">{t("programme.startHint")}</p>
-          <Button
-            disabled={setup.isPending}
-            onClick={() => {
-              const el = document.getElementById("programme-start") as HTMLInputElement | null;
-              const start = el?.value || aujourdhui;
-              setup.mutate({ startDate: start, blocksPerDay: 3, daysPerWeek: 6, slots: ["08:30", "11:15", "15:00"], rest: [] });
-            }}
-          >
-            {t("programme.create")}
-          </Button>
-        </Card>
+        <ProgrammeSuggestion />
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium">{t("programme.byHand")}</summary>
+          <div className="mt-3">
+            <Card className="space-y-4 p-5">
+              <label className="block text-sm font-medium">
+                {t("programme.startLabel")}
+                <input
+                  type="date"
+                  defaultValue={aujourdhui}
+                  id="programme-start"
+                  className="border-border bg-background mt-1.5 block w-full rounded-md border px-3 py-2 text-sm"
+                />
+              </label>
+              <p className="text-muted-foreground text-xs">{t("programme.startHint")}</p>
+              <Button
+                disabled={setup.isPending}
+                onClick={() => {
+                  const el = document.getElementById("programme-start") as HTMLInputElement | null;
+                  const start = el?.value || aujourdhui;
+                  setup.mutate({ startDate: start, blocksPerDay: 3, daysPerWeek: 6, slots: ["08:30", "11:15", "15:00"], rest: [] });
+                }}
+              >
+                {t("programme.create")}
+              </Button>
+            </Card>
+          </div>
+        </details>
       </div>
     );
   }
@@ -600,6 +607,8 @@ export default function ProgrammePage() {
             t={t}
           />
         ) : null}
+
+        {edite ? null : <ProgrammeSuggestion existing />}
 
         <Card className="divide-border gap-0 divide-y p-0 py-0">
           {faecher.length === 0 ? (

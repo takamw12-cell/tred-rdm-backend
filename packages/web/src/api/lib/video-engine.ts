@@ -102,10 +102,21 @@ export function parseEngineLine(line: string): Record<string, unknown> | null {
   }
 }
 
-function runEngine(script: string, args: string[], opts: { cwd: string; stdin?: string; timeoutMs: number; onProgress?: (p: number) => void }): Promise<EngineRun> {
+interface EngineOptions {
+  cwd: string;
+  stdin?: string;
+  timeoutMs: number;
+  onProgress?: (p: number) => void;
+}
+
+function runEngine(script: string, args: string[], opts: EngineOptions): Promise<EngineRun> {
+  const python = enginePython();
+  return python ? runPython(python, script, args, opts) : Promise.resolve({ result: null, timedOut: false });
+}
+
+/** Un programme Python isolé : sans shell, sans secret du serveur, avec un délai et une sortie bornée. */
+export function runPython(python: string, script: string, args: string[], opts: EngineOptions): Promise<EngineRun> {
   return new Promise((resolve) => {
-    const python = enginePython();
-    if (!python) return resolve({ result: null, timedOut: false });
     let buffer = "";
     let size = 0;
     let last: Record<string, unknown> | null = null;
@@ -165,8 +176,8 @@ function runEngine(script: string, args: string[], opts: { cwd: string; stdin?: 
   });
 }
 
-const workDir = () => mkdtempSync(join(tmpdir(), "tred-video-"));
-const discard = (dir: string) => {
+export const workDir = () => mkdtempSync(join(tmpdir(), "tred-video-"));
+export const discard = (dir: string) => {
   try {
     rmSync(dir, { recursive: true, force: true });
   } catch {
@@ -174,7 +185,7 @@ const discard = (dir: string) => {
   }
 };
 
-const envMs = (name: string, fallback: number, max: number) => {
+export const envMs = (name: string, fallback: number, max: number) => {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n >= 10_000 && n <= max ? Math.floor(n) : fallback;
 };

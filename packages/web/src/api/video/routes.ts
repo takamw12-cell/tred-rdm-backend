@@ -5,6 +5,7 @@ import { auth } from "../auth";
 import { elevenLabsConfigured, resolvePremiumVoice } from "../avatar/elevenlabs";
 import { db } from "../database";
 import { document, generatedVideo, solverResult } from "../database/schema";
+import { freeVoiceLanguages, storyVideoReady } from "../lib/free-voice";
 import { LANGUAGES } from "../lib/languages";
 import { MEDIA_BUCKET, mediaClient, mediaStorageConfigured } from "../lib/media-storage";
 import { consume, quotaError, tokenCapError, withinTokenCap } from "../lib/plan";
@@ -112,7 +113,9 @@ export function registerVideoRoutes(app: Hono) {
     if (!session) return c.json({ error: "UNAUTHORIZED" }, 401);
     // La voix : ElevenLabs, ou Edge-TTS si le fondateur l'a choisi et que le moteur est installé.
     const edge = voiceProvider() === "edge";
-    if (!process.env.ANTHROPIC_API_KEY || !(edge || elevenLabsConfigured()) || !mediaStorageConfigured()) {
+    // La vidéo conte parle avec la voix gratuite du serveur : aucune clé de voix.
+    const story = storyVideoReady();
+    if (!process.env.ANTHROPIC_API_KEY || !(story || edge || elevenLabsConfigured()) || !mediaStorageConfigured()) {
       return c.json({ error: "not_configured" }, 503);
     }
     const uid = session.user.id;
@@ -122,12 +125,16 @@ export function registerVideoRoutes(app: Hono) {
     // La langue de l'étudiant, exactement : jamais de repli silencieux sur l'allemand.
     const language = parsed.data.language.trim().toLowerCase().split("-")[0]!;
     if (!LANGUAGES[language]) return c.json({ error: "unsupported_language" }, 400);
+    // Deux langues : la voix et les écrits. Pas de voix gratuite dans cette langue : on le dit, sans en changer.
+    const textLanguage = (parsed.data.textLanguage ?? language).trim().toLowerCase().split("-")[0]!;
+    if (!LANGUAGES[textLanguage]) return c.json({ error: "unsupported_language" }, 400);
+    if (story && !freeVoiceLanguages().includes(language)) return c.json({ error: "unsupported_voice" }, 400);
     // Un style demandé sans moteur de dessin : la vidéo classique, pas une erreur.
-    const req: VideoRequest = { ...parsed.data, language, style: parsed.data.style && drawnVideoReady() ? parsed.data.style : null };
+    const req: VideoRequest = { ...parsed.data, language, textLanguage, style: !story && parsed.data.style && drawnVideoReady() ? parsed.data.style : null };
 
     // Le professeur de la vidéo (sa voix, son hologramme) : celui que l'étudiant a choisi.
     const professor = req.professor ?? (await readProfessor(uid));
-    const voiceId = edge ? (edgeVoiceFor(language) ?? "") : voiceFor(language, professor);
+    const voiceId = story ? "piper" : edge ? (edgeVoiceFor(language) ?? "") : voiceFor(language, professor);
     if (!voiceId) return c.json({ error: edge ? "unsupported_language" : "not_configured" }, edge ? 400 : 503);
 
     // Les mêmes documents que le chat : les miens, et ceux partagés dans mes cours.
@@ -245,6 +252,8 @@ export function registerVideoRoutes(app: Hono) {
       professor: script.professor ?? null,
       beam: script.beam ?? null,
       backdrop: script.backdrop ?? null,
+      // Le film conte : le navigateur le joue avec la voix.
+      conte: script.conte ?? null,
     });
   });
 

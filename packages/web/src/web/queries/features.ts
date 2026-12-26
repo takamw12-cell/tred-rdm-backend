@@ -13,6 +13,8 @@ export interface Features {
   explainerVideo: boolean;
   /** Le moteur de dessin est installé sur le serveur : on propose le choix du style. */
   drawnVideo?: boolean;
+  /** Vidéos conte : les langues que la voix gratuite sait dire. Vide ou absent : l'ancien format. */
+  storyVoices?: string[];
   /** « Prüfe mein Verständnis » (mini-quiz, même clé IA). */
   quiz: boolean;
   /** Génération de Karteikarten par l'IA. */

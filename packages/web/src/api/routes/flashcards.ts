@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { and, asc, count, desc, eq, lte, min, notInArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lte, min, notInArray } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { authed } from "../middleware/auth";
 import { db } from "../database";
-import { flashcard, misconception } from "../database/schema";
-import { MAX_CARDS_PER_USER, endOfBerlinDay, newCardSchedule, reviewCard } from "../lib/flashcards";
+import { document, flashcard, misconception, subject } from "../database/schema";
+import { MAX_CARDS_PER_USER, endOfBerlinDay, newCardSchedule, previewDays, reviewCardGraded, type ReviewGrade } from "../lib/flashcards";
+import { buildDecks, deckResolver } from "../lib/flashcard-decks";
 import { masteryBySubject, weakestConcepts, type MasteryDb } from "../lib/concept-mastery";
 import { pickDailyCards } from "../lib/daily-review";
 
@@ -15,9 +16,10 @@ import { pickDailyCards } from "../lib/daily-review";
  *
  *   summary  le bloc « Heute zu wiederholen » du tableau de bord + la lacune
  *            ouverte la plus tenace qui n'a pas encore de cartes
+ *   decks    les paquets par matière (lib/flashcard-decks.ts)
  *   due      les cartes dues aujourd'hui (fin de journée à Berlin)
- *   review   « Gewusst » / « Nicht gewusst »
- *   list     toutes mes cartes ; create / remove
+ *   review   les quatre notes de 9/9, ou « Gewusst » / « Nicht gewusst »
+ *   list     mes cartes, d'une matière ou de toutes ; create / remove
  *
  * Tant que la table n'existe pas (migration pas lancée), summary répond
  * { available: false } : le tableau de bord masque le bloc au lieu d'échouer.
@@ -34,7 +36,39 @@ const cardOut = (r: typeof flashcard.$inferSelect) => ({
   intervalDays: r.intervalDays,
   reviews: r.reviews,
   lapses: r.lapses,
+  /** Le retour de la carte pour chaque note, en jours. */
+  preview: previewDays(r, new Date()),
 });
+
+/** Les matières du compte, et la matière de chacune de ses cartes (sans le texte des cartes). */
+async function cardsBySubject(uid: string) {
+  const [subjects, docs, cards] = await Promise.all([
+    db.select({ id: subject.id, name: subject.name, color: subject.color }).from(subject).where(eq(subject.userId, uid)).orderBy(asc(subject.position)),
+    db.select({ id: document.id, subjectId: document.subjectId }).from(document).where(eq(document.userId, uid)),
+    db
+      .select({ id: flashcard.id, sourceType: flashcard.sourceType, sourceId: flashcard.sourceId, sourceLabel: flashcard.sourceLabel, next: flashcard.nextReviewDate })
+      .from(flashcard)
+      .where(eq(flashcard.userId, uid))
+      // Les plus en retard d'abord, puis les plus difficiles.
+      .orderBy(asc(flashcard.nextReviewDate), desc(flashcard.lapses)),
+  ]);
+  const deckOf = deckResolver(subjects, new Map(docs.map((d) => [d.id, d.subjectId])));
+  const dueBefore = endOfBerlinDay(new Date()).getTime();
+  return { subjects, cards: cards.map((c) => ({ id: c.id, deck: deckOf(c), due: c.next.getTime() <= dueBefore })) };
+}
+
+/** Le texte de ces cartes, dans l'ordre demandé. */
+async function cardsById(uid: string, wanted: { id: string; deck: string }[]) {
+  if (wanted.length === 0) return [];
+  const rows = await db.select().from(flashcard).where(and(eq(flashcard.userId, uid), inArray(flashcard.id, wanted.map((w) => w.id))));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return wanted.flatMap((w) => {
+    const r = byId.get(w.id);
+    return r ? [{ ...cardOut(r), deck: w.deck }] : [];
+  });
+}
+
+const deckKey = z.string().min(1).max(128).optional();
 
 export const flashcards = {
   summary: authed.handler(async ({ context }) => {
@@ -117,21 +151,22 @@ export const flashcards = {
     }
   }),
 
+  /** Les paquets par matière : combien de cartes, combien à réviser aujourd'hui. */
+  decks: authed.handler(async ({ context }) => {
+    const { subjects, cards } = await cardsBySubject(context.user.id);
+    return buildDecks(subjects, cards);
+  }),
+
   due: authed
-    .input(z.object({ limit: z.number().int().min(1).max(200).optional() }).optional())
+    .input(z.object({ limit: z.number().int().min(1).max(200).optional(), deck: deckKey }).optional())
     .handler(async ({ input, context }) => {
-      const rows = await db
-        .select()
-        .from(flashcard)
-        .where(and(eq(flashcard.userId, context.user.id), lte(flashcard.nextReviewDate, endOfBerlinDay(new Date()))))
-        // Les plus en retard d'abord, puis les plus difficiles.
-        .orderBy(asc(flashcard.nextReviewDate), desc(flashcard.lapses))
-        .limit(input?.limit ?? 100);
-      return rows.map(cardOut);
+      const { cards } = await cardsBySubject(context.user.id);
+      return cardsById(context.user.id, cards.filter((c) => c.due && (!input?.deck || c.deck === input.deck)).slice(0, input?.limit ?? 100));
     }),
 
+  // `knew` : les clients à deux boutons. `grade` : les quatre notes de 9/9.
   review: authed
-    .input(z.object({ id: z.string().max(128).min(1), knew: z.boolean() }))
+    .input(z.object({ id: z.string().max(128).min(1), knew: z.boolean().optional(), grade: z.number().int().min(1).max(4).optional() }).refine((v) => v.knew !== undefined || v.grade !== undefined))
     .handler(async ({ input, context }) => {
       const [card] = await db
         .select()
@@ -140,7 +175,7 @@ export const flashcards = {
         .limit(1);
       if (!card) throw new ORPCError("NOT_FOUND");
       const now = new Date();
-      const next = reviewCard(card, input.knew, now);
+      const next = reviewCardGraded(card, (input.grade ?? (input.knew ? 3 : 1)) as ReviewGrade, now);
       await db
         .update(flashcard)
         .set({ ...next, lastReviewedAt: now })
@@ -148,16 +183,12 @@ export const flashcards = {
       return { id: card.id, intervalDays: next.intervalDays, nextReviewDate: next.nextReviewDate };
     }),
 
+  // Une matière à la fois quand `deck` est donné : la liste ne s'arrête plus à 500 cartes.
   list: authed
-    .input(z.object({ limit: z.number().int().min(1).max(1000).optional() }).optional())
+    .input(z.object({ limit: z.number().int().min(1).max(1000).optional(), deck: deckKey }).optional())
     .handler(async ({ input, context }) => {
-      const rows = await db
-        .select()
-        .from(flashcard)
-        .where(eq(flashcard.userId, context.user.id))
-        .orderBy(desc(flashcard.createdAt))
-        .limit(input?.limit ?? 500);
-      return rows.map(cardOut);
+      const { cards } = await cardsBySubject(context.user.id);
+      return cardsById(context.user.id, cards.filter((c) => !input?.deck || c.deck === input.deck).slice(0, input?.limit ?? 500));
     }),
 
   create: authed

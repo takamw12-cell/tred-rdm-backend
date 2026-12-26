@@ -1,4 +1,5 @@
 import type { ExplainerScene, ExplainerWord } from "@/video/dynamic-explanation";
+import type { ConteFilm, ConteTiming } from "../../api/lib/conte";
 import type { BeamDiagramPayload } from "../../api/lib/beam-tool";
 import { readPaywallBody } from "@/lib/paywall";
 import { usePaywallStore } from "@/stores/paywall";
@@ -27,6 +28,14 @@ export interface ExplainerVideo {
   /** La vidéo dessinée (MP4), quand le serveur en a rendu une : le navigateur la joue telle quelle. */
   videoUrl?: string | null;
   style?: DrawStyle | null;
+  /** Vidéo conte : l'histoire, ses instants et la langue des écrits (`language` est celle de la voix). */
+  conte?: { film: ConteFilm; timing: ConteTiming[]; textLanguage: string } | null;
+}
+
+/** Les deux langues d'une vidéo conte, choisies séparément par l'étudiant. */
+export interface StoryLanguages {
+  voice: string;
+  text: string;
 }
 
 /** Les deux styles de vidéo dessinée : tracé à la main, ou traits nets sur fond nuit. */
@@ -35,8 +44,10 @@ export type DrawStyle = "whiteboard" | "cinematic";
 export interface ExplainerRequest {
   question: string;
   answer: string;
-  /** Langue de l'interface de l'étudiant. */
+  /** Langue de la voix (vidéo conte), sinon langue de l'interface de l'étudiant. */
   language: string;
+  /** Vidéo conte : langue des écrits. */
+  textLanguage?: string;
   chatId?: string | null;
   messageId?: string | null;
   docId?: string | null;
@@ -55,6 +66,8 @@ export const stepOf = (status: string | undefined): ExplainerStep => (STEPS.incl
 export type ExplainerState =
   /** Avant de lancer : tableau blanc ou cinématique ? (seulement si le serveur sait dessiner) */
   | { phase: "chooseStyle" }
+  /** Avant de lancer une vidéo conte : dans quelle langue écouter, dans quelle langue lire ? */
+  | { phase: "chooseLanguages"; voices: string[] }
   /** `drawn` : les quatre étapes sont affichées ; `progress` : part du dessin déjà faite (0 à 100). */
   | { phase: "working"; step: ExplainerStep; drawn?: boolean; progress?: number }
   | { phase: "done"; video: ExplainerVideo }
@@ -71,6 +84,41 @@ export function errorCodeOf(serverCode: string | undefined, httpStatus?: number)
   if (serverCode === "not_grounded") return "grounded";
   if (serverCode === "daily_limit" || httpStatus === 402 || httpStatus === 429) return "limit";
   return "generic";
+}
+
+const LANGUAGES_KEY = "tred-story-languages";
+
+/**
+ * Les langues proposées au départ : le dernier choix de l'étudiant, sinon la
+ * langue de l'interface pour les deux. Une voix qui n'existe pas (ou plus) sur
+ * le serveur est remplacée par l'allemand, visible dans la fenêtre.
+ */
+export function initialLanguages(locale: string, voices: string[], stored: string | null): StoryLanguages {
+  let last: Partial<StoryLanguages> = {};
+  try {
+    last = (JSON.parse(stored ?? "{}") as Partial<StoryLanguages> | null) ?? {};
+  } catch {
+    /* réglage illisible : on repart de l'interface */
+  }
+  const fallback = voices.includes("de") ? "de" : (voices[0] ?? "de");
+  const voice = [last.voice, locale].find((l): l is string => typeof l === "string" && voices.includes(l)) ?? fallback;
+  return { voice, text: typeof last.text === "string" && /^[a-z]{2}$/.test(last.text) ? last.text : locale };
+}
+export function readLanguages(locale: string, voices: string[]): StoryLanguages {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(LANGUAGES_KEY);
+  } catch {
+    /* stockage bloqué (navigation privée) */
+  }
+  return initialLanguages(locale, voices, stored);
+}
+export function rememberLanguages(languages: StoryLanguages): void {
+  try {
+    localStorage.setItem(LANGUAGES_KEY, JSON.stringify(languages));
+  } catch {
+    /* rien à garder : la fenêtre redemandera */
+  }
 }
 
 const POLL_MS = 1500;

@@ -1,0 +1,14 @@
+fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f  de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx
+e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9  de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json
+b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef  fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx
+3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43  fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json
+5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a  en/en_US/ljspeech/high/en_US-ljspeech-high.onnx
+7e1f4634af596d83cca997fb7a931ba80b70f8a316a2655ee69c55365e0ace14  en/en_US/ljspeech/high/en_US-ljspeech-high.onnx.json
+d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07  es/es_ES/davefx/medium/es_ES-davefx-medium.onnx
+7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256  es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json
+f9b8658aa8c01f8280aa88488f6e7643a639b6225a81514c40440a01f6364a20  it/it_IT/paola/medium/it_IT-paola-medium.onnx
+10e46e8534dd2d4051f1534ba6542f189f854454acea44a6d45ff464a83260fa  it/it_IT/paola/medium/it_IT-paola-medium.onnx.json
+75e913eb463db0b6ac7ddf68d3e4c9ac19ace36dc3b710a81039b448352b8ffc  pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx
+6b6801319e5a70aa4d75c63343515f55d1cd671ecd1ac511586bc16216812261  pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json
+9ed9941bac7373f2ec1be36627e0e71a349a59ca5522d4363fd50701db05193a  ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.onnx
+c3741c9c1558fc38e902fd80d39155c32a7d019d7d17e3a43eac66b7bd3fbe09  ru/ru_RU/dmitri/medium/ru_RU-dmitri-medium.onnx.json

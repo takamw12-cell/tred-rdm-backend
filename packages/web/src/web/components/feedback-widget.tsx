@@ -30,9 +30,10 @@ const TYPE_ICON: Record<FeedbackType, typeof Bug> = { bug: Bug, idea: Lightbulb,
 
 /**
  * Pages où le bouton flottant gênerait : le chat a son champ de saisie et son
- * bouton d'envoi en bas à droite. L'entrée de la barre latérale y reste.
+ * bouton d'envoi en bas à droite ; les cartes ont leurs notes au même endroit
+ * sur téléphone. L'entrée de la barre latérale y reste.
  */
-const NO_FAB = [/^\/chat(\/|$)/, /^\/classroom(\/|$)/];
+const NO_FAB = [/^\/chat(\/|$)/, /^\/classroom(\/|$)/, /^\/flashcards(\/|$)/];
 
 export function FeedbackFab() {
   const { t } = useT();
