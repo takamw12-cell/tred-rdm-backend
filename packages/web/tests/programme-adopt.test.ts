@@ -96,4 +96,24 @@ describe("programme proposé", () => {
     expect((await client.execute("SELECT subject_id s, name FROM study_program_fach WHERE user_id='neu'")).rows[0]).toMatchObject({ s: null, name: "Wärme" });
     expect(await run(programme.suggest)).toEqual([]);
   });
+
+  test("supprimer le programme : tout s'efface pour elle, rien pour un autre, et ses cours restent", async () => {
+    const entree = (uid: string) => {
+      user = uid;
+      return run(programme.adopt, { startDate: "2027-01-04", blocksPerDay: 2, faecher: [{ subjectId: "none", code: "Test", name: "Test", examDate: "2027-02-10", chapters: [{ title: "A", blocks: 1 }] }] });
+    };
+    await entree("neu");
+    await entree("lena");
+    await run(programme.toggle, { blockId: "x#1", done: true });
+    const cours = (await client.execute("SELECT count(*) n FROM document")).rows[0]!.n;
+    await run(programme.remove);
+    expect(((await run(programme.mine)) as { programme: unknown }).programme).toBeNull();
+    expect((await client.execute("SELECT count(*) n FROM study_program_done WHERE user_id='lena'")).rows[0]!.n).toBe(0);
+    expect((await client.execute("SELECT count(*) n FROM document")).rows[0]!.n).toBe(cours);
+    user = "neu";
+    const autre = (await run(programme.mine)) as { programme: unknown; faecher: unknown[] };
+    expect(autre.programme).not.toBeNull();
+    expect(autre.faecher.length).toBeGreaterThan(0);
+    user = "lena";
+  });
 });

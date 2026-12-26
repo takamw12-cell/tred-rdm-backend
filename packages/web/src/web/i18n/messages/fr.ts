@@ -1668,6 +1668,13 @@ export const fr: Messages = {
     error: "Le programme n'a pas pu être enregistré. Réessaie.",
   },
   programme: {
+    change: "Modifier le programme",
+    deleteConfirm: "Retirer « {name} » de ton programme ? Tes cours restent dans TRED.",
+    settings: "Réglages",
+    removeAll: "Supprimer tout le programme",
+    removeAllConfirm: "Supprimer tout le programme ? Les matières, les dates et les blocs cochés seront effacés. Tes cours, tes cartes et tes vidéos restent.",
+    removeAllHint: "Tes cours, tes cartes et tes vidéos restent.",
+    changeError: "Le changement n'a pas marché. Essaie encore.",
     byHand: "Ou saisir mes matières à la main",
     title: "Mon plan de Klausuren",
     lede: "Tes matières, tes dates d'examen, tes chapitres. TRED les met en blocs — tu vois ce qu'il y a à faire aujourd'hui.",

@@ -1680,6 +1680,13 @@ export const es: Messages = {
     error: "No se pudo guardar el programa. Inténtalo de nuevo.",
   },
   programme: {
+    change: "Cambiar el programa",
+    deleteConfirm: "¿Quitar «{name}» de tu programa? Tus apuntes siguen en TRED.",
+    settings: "Ajustes",
+    removeAll: "Eliminar todo el programa",
+    removeAllConfirm: "¿Eliminar todo el programa? Se borrarán las asignaturas, las fechas y los bloques marcados. Tus apuntes, tarjetas y vídeos se quedan.",
+    removeAllHint: "Tus apuntes, tarjetas y vídeos se quedan.",
+    changeError: "El cambio no ha funcionado. Inténtalo de nuevo.",
     byHand: "O escribir mis materias a mano",
     title: "Mi plan de exámenes",
     lede: "Tus asignaturas, tus fechas de examen, tus capítulos. TRED los convierte en bloques: ves qué toca hoy.",

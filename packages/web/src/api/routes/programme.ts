@@ -317,6 +317,20 @@ export const programme = {
     return { ok: true as const };
   }),
 
+  /**
+   * Supprime tout le programme : reglages, matieres et coches, ou rien. Les
+   * cours, les cartes et les videos vivent ailleurs et ne bougent pas.
+   */
+  remove: authed.handler(async ({ context }) => {
+    const uid = context.user.id;
+    await db.transaction(async (tx) => {
+      await tx.delete(studyProgramDone).where(eq(studyProgramDone.userId, uid));
+      await tx.delete(studyProgramFach).where(eq(studyProgramFach.userId, uid));
+      await tx.delete(studyProgram).where(eq(studyProgram.userId, uid));
+    });
+    return { ok: true as const };
+  }),
+
   /** Coche ou decoche un bloc. */
   toggle: authed.input(z.object({ blockId: z.string().min(1).max(120), done: z.boolean() })).handler(async ({ context, input }) => {
     const uid = context.user.id;

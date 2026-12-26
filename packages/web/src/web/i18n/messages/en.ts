@@ -1668,6 +1668,13 @@ export const en: Messages = {
     error: "The plan could not be saved. Try again.",
   },
   programme: {
+    change: "Change the plan",
+    deleteConfirm: "Remove “{name}” from your plan? Your documents stay in TRED.",
+    settings: "Settings",
+    removeAll: "Delete the whole plan",
+    removeAllConfirm: "Delete the whole plan? Subjects, dates and ticked blocks will be erased. Your documents, cards and videos stay.",
+    removeAllHint: "Your documents, cards and videos stay.",
+    changeError: "The change did not work. Please try again.",
     byHand: "Or enter my subjects by hand",
     title: "My exam plan",
     lede: "Your subjects, your exam dates, your chapters. TRED turns them into blocks — you see what to do today.",

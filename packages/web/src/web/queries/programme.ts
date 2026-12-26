@@ -13,6 +13,7 @@ export const programmeMineKey = () => orpc.programme.mine.key();
 export const programmeSetupOptions = () => orpc.programme.setup.mutationOptions();
 export const programmeSaveFachOptions = () => orpc.programme.saveFach.mutationOptions();
 export const programmeRemoveFachOptions = () => orpc.programme.removeFach.mutationOptions();
+export const programmeRemoveOptions = () => orpc.programme.remove.mutationOptions();
 export const programmeToggleOptions = () => orpc.programme.toggle.mutationOptions();
 export const programmeSuggestOptions = () => orpc.programme.suggest.queryOptions();
 export const programmeSuggestKey = () => orpc.programme.suggest.key();
