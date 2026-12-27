@@ -1,7 +1,9 @@
+import { enPractice } from "./en-practice";
 import type { TopicPack } from "./types";
 
 export const en: TopicPack = {
   ui: {
+    ...enPractice.ui,
     cta: "Try for free",
     note: "Beta: access is free. No payment details needed.",
     faqTitle: "Frequently asked questions",
@@ -30,6 +32,7 @@ export const en: TopicPack = {
     },
   },
   topics: {
+    ...enPractice.topics,
     studium: {
       title: "AI Tutor for University: Learn From Your Own Notes | TRED",
       description: "An AI tutor that works with your own lecture notes: whiteboard explanations, flashcards, a study plan and short videos. Free during the beta.",

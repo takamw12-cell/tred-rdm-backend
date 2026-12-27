@@ -1,7 +1,9 @@
+import { esPractice } from "./es-practice";
 import type { TopicPack } from "./types";
 
 export const es: TopicPack = {
   ui: {
+    ...esPractice.ui,
     cta: "Probar gratis",
     note: "Beta: el acceso es gratuito. No pedimos datos de pago.",
     faqTitle: "Preguntas frecuentes",
@@ -30,6 +32,7 @@ export const es: TopicPack = {
     },
   },
   topics: {
+    ...esPractice.topics,
     studium: {
       title: "Tutor con IA para la universidad: usa tus apuntes | TRED",
       description: "Un tutor con IA que trabaja con tus propios apuntes: explicaciones en la pizarra, tarjetas, plan de estudio y vídeos cortos. Gratis durante la beta.",

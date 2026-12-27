@@ -1,7 +1,9 @@
+import { dePractice } from "./de-practice";
 import type { TopicPack } from "./types";
 
 export const de: TopicPack = {
   ui: {
+    ...dePractice.ui,
     cta: "Kostenlos testen",
     note: "Beta: Der Zugang ist kostenlos. Keine Zahlungsdaten nötig.",
     faqTitle: "Häufige Fragen",
@@ -30,6 +32,7 @@ export const de: TopicPack = {
     },
   },
   topics: {
+    ...dePractice.topics,
     studium: {
       title: "KI-Tutor fürs Studium: lernen mit deinem Skript | TRED",
       description: "Ein KI-Tutor, der mit deinen eigenen Unterlagen arbeitet: Erklärungen an der Tafel, Karteikarten, Lernplan und kurze Videos. In der Beta kostenlos.",
@@ -305,8 +308,8 @@ export const de: TopicPack = {
       ],
     },
     lernplan: {
-      title: "Lernplan für die Klausurenphase: Zeit richtig planen | TRED",
-      description: "Lernplan für mehrere Klausuren erstellen: Rechner für Lernstunden, Beispiel mit drei Fächern und Regeln, die auch nach einem schlechten Tag halten.",
+      title: "Lernplan erstellen mit KI für die Klausurenphase | TRED",
+      description: "Kostenlos einen Lernplan für mehrere Klausuren erstellen: Rechner für Lernstunden, Beispiel mit drei Fächern und Regeln, die auch nach einem schlechten Tag halten.",
       h1: "Lernplan für die Klausurenphase",
       lead: "Drei Klausuren in zwei Wochen und kein Anfang in Sicht? Ein Plan nimmt dir die Frage ab, was heute dran ist.",
       sections: [
@@ -342,7 +345,7 @@ export const de: TopicPack = {
           ],
         },
         {
-          h2: "TRED macht den Plan aus deinen Unterlagen",
+          h2: "KI-Lernplan: aus deinen Unterlagen erstellt",
           blocks: [
             "Lade deine Vorlesungen hoch. TRED schlägt dir Fächer und Kapitel vor, du trägst die Prüfungstermine ein und wählst, wie viel Zeit du am Tag hast. Hakst du einen Block ab, rechnet TRED den Rest neu. Den Plan kannst du in den Kalender deines Handys übernehmen.",
           ],
