@@ -1362,6 +1362,13 @@ export const es: Messages = {
     askDoor: "Haz tu pregunta",
   },
   courseHub: {
+    emptyCount: "{n} {n|asignatura está vacía|asignaturas están vacías}.",
+    deleteEmpty: "Eliminar las asignaturas vacías",
+    deleteEmptyConfirm: "¿Eliminar estas asignaturas vacías?",
+    deleteConfirm: "¿Eliminar «{name}»?",
+    deleteKeeps: "Tus documentos, tarjetas y vídeos se conservan. Los encontrarás en «Sin ordenar» y en tus tarjetas.",
+    create: "Crear",
+    changeError: "No ha funcionado. Inténtalo de nuevo.",
     lede: "Elige una asignatura para ver sus apuntes, tarjetas y vídeos.",
     add: "Añadir apuntes",
     unsorted: "Sin ordenar",

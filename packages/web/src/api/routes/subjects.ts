@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 
 import { authed } from "../middleware/auth";
 import { db } from "../database";
-import { document, semester, subject } from "../database/schema";
+import { courseVideo, document, semester, studyProgramFach, subject } from "../database/schema";
+import { ensureCourseVideoTable } from "../lib/course-video-table";
 
 /**
  * Les Fächer — le niveau qui manquait entre le semestre et les documents.
@@ -44,6 +45,15 @@ async function ownsSemester(userId: string, semesterId: string): Promise<boolean
     .where(and(eq(semester.id, semesterId), eq(semester.userId, userId)))
     .limit(1);
   return rows.length > 0;
+}
+
+/** Sans semestre donné (« Meine Fächer ») : le plus récent, ou un premier semestre créé pour l'occasion. */
+async function latestSemester(userId: string): Promise<string> {
+  const [last] = await db.select({ id: semester.id }).from(semester).where(eq(semester.userId, userId)).orderBy(desc(semester.createdAt)).limit(1);
+  if (last) return last.id;
+  const id = crypto.randomUUID();
+  await db.insert(semester).values({ id, userId, name: "Semester 1" });
+  return id;
 }
 
 export const subjects = {
@@ -94,15 +104,16 @@ export const subjects = {
   create: authed
     .input(
       z.object({
-        semesterId: z.string().max(128),
+        semesterId: z.string().max(128).optional(),
         name: z.string().trim().min(1).max(MAX_NAME),
         color: z.enum(SUBJECT_COLORS).optional(),
       }),
     )
     .handler(async ({ input, context }) => {
-      if (!(await ownsSemester(context.user.id, input.semesterId))) {
+      if (input.semesterId && !(await ownsSemester(context.user.id, input.semesterId))) {
         throw new ORPCError("NOT_FOUND", { message: "Semester nicht gefunden." });
       }
+      const semesterId = input.semesterId ?? (await latestSemester(context.user.id));
 
       // Le nouveau Fach se place à la fin. Compter suffit : l'ordre exact
       // n'a d'importance que relative, et deux créations simultanées par le
@@ -110,13 +121,13 @@ export const subjects = {
       const [{ n }] = await db
         .select({ n: sql<number>`count(*)` })
         .from(subject)
-        .where(eq(subject.semesterId, input.semesterId));
+        .where(eq(subject.semesterId, semesterId));
 
       const id = `sub_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
       await db.insert(subject).values({
         id,
         userId: context.user.id,
-        semesterId: input.semesterId,
+        semesterId,
         name: input.name,
         color: input.color ?? "slate",
         position: Number(n),
@@ -164,6 +175,12 @@ export const subjects = {
         .where(
           and(eq(document.subjectId, input.id), eq(document.userId, context.user.id)),
         );
+
+      // Les vidéos et le plan de révision survivent aussi : sans cela, ils
+      // garderaient l'adresse d'une matière disparue.
+      await ensureCourseVideoTable();
+      await db.update(courseVideo).set({ subjectId: null }).where(and(eq(courseVideo.subjectId, input.id), eq(courseVideo.userId, context.user.id)));
+      await db.update(studyProgramFach).set({ subjectId: null }).where(and(eq(studyProgramFach.subjectId, input.id), eq(studyProgramFach.userId, context.user.id)));
 
       await db
         .delete(subject)

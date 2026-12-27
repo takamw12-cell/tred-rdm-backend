@@ -1,3 +1,4 @@
+import { publicRoutes } from "./pages/public-routes";
 import { Route, Switch, Redirect, useLocation, useSearch } from "wouter";
 import { PageTransition } from "./components/page-transition";
 import LegalPage from "@/pages/legal";
@@ -260,6 +261,8 @@ function App() {
         <Route path="/reset-password" component={ResetPasswordPage} />
         {/* Page de vente : publique, un visiteur sans compte doit la voir. */}
         <Route path="/landing" component={LandingPage} />
+        {/* Accueil par langue et pages par sujet, pour Google (data/seo/routes.ts). */}
+        {publicRoutes}
         {/* TEMPORAIRE : maquette « Digitaler Hörsaal », sans données. */}
         <Route path="/classroom" component={VirtualClassroom} />
         <Route>

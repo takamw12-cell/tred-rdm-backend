@@ -91,6 +91,12 @@ export function preloadLocale(locale: Locale): void {
     .finally(() => pending.delete(locale));
 }
 
+/** Charge une langue et attend qu'elle soit prête. En cas d'échec : l'allemand, sans erreur. */
+export async function loadLocale(locale: Locale): Promise<void> {
+  preloadLocale(locale);
+  while (pending.has(locale)) await new Promise((done) => setTimeout(done, 15));
+}
+
 export const localeMeta: { code: Locale; flag: string; label: string }[] = [
   { code: "de", flag: "🇩🇪", label: "DE" },
   { code: "fr", flag: "🇫🇷", label: "FR" },
