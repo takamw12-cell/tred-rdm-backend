@@ -27,7 +27,7 @@ export const TOPIC_LANGS = ["de", "en", "fr", "es"] as const;
 export type TopicLang = (typeof TOPIC_LANGS)[number];
 export const isTopicLang = (l: string): l is TopicLang => (TOPIC_LANGS as readonly string[]).includes(l);
 
-export const TOPIC_IDS = ["studium", "ingenieur", "mechanik", "lagerkraefte", "video", "lernplan"] as const;
+export const TOPIC_IDS = ["studium", "ingenieur", "mechanik", "lagerkraefte", "aufgaben", "schnittgroessen", "traegheitsmoment", "karteikarten", "zusammenfassen", "video", "lernplan"] as const;
 export type TopicId = (typeof TOPIC_IDS)[number];
 
 /** Adresse et nom court (liens entre pages) de chaque sujet. Une adresse publiée ne change plus. */
@@ -55,6 +55,36 @@ export const TOPICS: Record<TopicId, Record<TopicLang, { path: string; label: st
     en: { path: "/support-reactions-calculator", label: "Calculating support reactions" },
     fr: { path: "/calculer-reactions-appui", label: "Calculer les réactions d'appui" },
     es: { path: "/calcular-reacciones-apoyo", label: "Calcular reacciones de apoyo" },
+  },
+  aufgaben: {
+    de: { path: "/auflagerkraefte-aufgaben-mit-loesungen", label: "Auflagerkräfte: Aufgaben mit Lösungen" },
+    en: { path: "/support-reactions-practice-problems", label: "Support reactions: practice problems" },
+    fr: { path: "/exercices-corriges-reactions-appui", label: "Réactions d'appui : exercices corrigés" },
+    es: { path: "/ejercicios-resueltos-reacciones-apoyo", label: "Reacciones de apoyo: ejercicios resueltos" },
+  },
+  schnittgroessen: {
+    de: { path: "/schnittgroessen-rechner", label: "Schnittgrößen-Rechner" },
+    en: { path: "/shear-force-bending-moment-calculator", label: "Shear force and bending moment calculator" },
+    fr: { path: "/calculer-effort-tranchant-moment-flechissant", label: "Effort tranchant et moment fléchissant" },
+    es: { path: "/calcular-cortante-momento-flector", label: "Esfuerzo cortante y momento flector" },
+  },
+  traegheitsmoment: {
+    de: { path: "/flaechentraegheitsmoment-berechnen", label: "Flächenträgheitsmoment berechnen" },
+    en: { path: "/second-moment-of-area-calculator", label: "Second moment of area calculator" },
+    fr: { path: "/calculer-moment-quadratique", label: "Calculer un moment quadratique" },
+    es: { path: "/calcular-momento-de-inercia", label: "Calcular el momento de inercia" },
+  },
+  karteikarten: {
+    de: { path: "/karteikarten-aus-pdf-erstellen", label: "Karteikarten aus PDF erstellen" },
+    en: { path: "/flashcards-from-pdf", label: "Flashcards from a PDF" },
+    fr: { path: "/flashcards-depuis-pdf", label: "Flashcards depuis un PDF" },
+    es: { path: "/tarjetas-de-estudio-desde-pdf", label: "Tarjetas de estudio desde un PDF" },
+  },
+  zusammenfassen: {
+    de: { path: "/skript-zusammenfassen-ki", label: "Skript zusammenfassen mit KI" },
+    en: { path: "/summarize-lecture-notes-ai", label: "Summarise lecture notes with AI" },
+    fr: { path: "/resumer-cours-ia", label: "Résumer un cours avec l'IA" },
+    es: { path: "/resumir-apuntes-ia", label: "Resumir apuntes con IA" },
   },
   video: {
     de: { path: "/erklaervideo-aus-skript", label: "Erklärvideo aus dem Skript" },
