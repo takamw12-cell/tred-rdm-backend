@@ -1350,6 +1350,13 @@ export const en: Messages = {
     askDoor: "Ask your question",
   },
   courseHub: {
+    emptyCount: "{n} {n|subject is|subjects are} empty.",
+    deleteEmpty: "Delete empty subjects",
+    deleteEmptyConfirm: "Delete these empty subjects?",
+    deleteConfirm: "Delete “{name}”?",
+    deleteKeeps: "Documents, cards and videos stay. You will find them under “Not sorted yet” and in “My cards”.",
+    create: "Create",
+    changeError: "That didn't work. Please try again.",
     lede: "Choose a subject to see its notes, cards and videos.",
     add: "Add notes",
     unsorted: "Not sorted yet",

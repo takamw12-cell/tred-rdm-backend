@@ -5,6 +5,7 @@ import { ArrowRight, Check, Clapperboard, GraduationCap, MessageSquareText, PenL
 import katex from "katex";
 import { Logo } from "@/components/logo";
 import { LegalFooter } from "@/components/legal-footer";
+import { PublicLinks } from "@/components/public-links";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { PaperNote, SolverStamp } from "@/components/hoersaal";
 import { authClient } from "@/lib/auth";
@@ -78,7 +79,7 @@ function BoardPreview() {
 }
 
 export default function LandingPage() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [location, navigate] = useLocation();
   // Servie sur `/` et sur /landing ; dans les deux cas l'inscription mène au Dashboard.
   const loginPath = location === "/" ? "/login" : "/login?redirect=/dashboard";
@@ -233,6 +234,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="relative border-t border-white/10 py-8">
+        <PublicLinks lang={locale} />
         <LegalFooter className="text-slate-400" />
       </footer>
     </div>

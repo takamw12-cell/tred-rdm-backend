@@ -1350,6 +1350,13 @@ export const de = {
     askDoor: "Stell deine Frage",
   },
   courseHub: {
+    emptyCount: "{n} {n|Fach ist|Fächer sind} leer.",
+    deleteEmpty: "Leere Fächer löschen",
+    deleteEmptyConfirm: "Diese leeren Fächer löschen?",
+    deleteConfirm: "„{name}“ löschen?",
+    deleteKeeps: "Dokumente, Karten und Videos bleiben. Du findest sie danach unter „Noch ohne Fach“ und in „Meine Karten“.",
+    create: "Anlegen",
+    changeError: "Das hat nicht geklappt. Versuch es noch einmal.",
     lede: "Wähle ein Fach. Dort findest du Skripte, Karten und Videos.",
     add: "Skript hochladen",
     unsorted: "Noch ohne Fach",

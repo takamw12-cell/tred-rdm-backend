@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, ChevronRight, Clapperboard, ClipboardList, File, FileCheck, GalleryVerticalEnd, Loader2, Search, Upload } from "lucide-react";
-import { Link, useSearch } from "wouter";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, BookOpen, ChevronRight, Clapperboard, ClipboardList, File, FileCheck, GalleryVerticalEnd, Loader2, Plus, Search, Trash2, Upload } from "lucide-react";
+import { Link, useLocation, useSearch } from "wouter";
 import { DocumentLibrary } from "@/components/document-library";
 import { DocumentViewer } from "@/components/document-viewer";
 import { DocFlashcardsButton } from "@/components/flashcards-widget";
@@ -9,10 +9,13 @@ import { Modal } from "@/components/modal";
 import { PageContainer, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { orpc } from "@/lib/api";
 import { splitSubjectName, subjectTone } from "@/lib/subject-colors";
 import { courseVideosOptions } from "@/queries/course-videos";
-import { documentsListOptions } from "@/queries/documents";
+import { documentsListKey, documentsListOptions } from "@/queries/documents";
+import { subjectCreateOptions, subjectRemoveOptions, subjectsListKey } from "@/queries/subjects";
+import { toast } from "@/stores/toast";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -33,10 +36,11 @@ const KINDS = [
 
 export default function CoursesPage() {
   const { t } = useT();
+  const [, navigate] = useLocation();
   const open = new URLSearchParams(useSearch()).get("fach");
   const docsQuery = useQuery(documentsListOptions());
   const videosQuery = useQuery(courseVideosOptions());
-  const { data: decks = [] } = useQuery(orpc.flashcards.decks.queryOptions());
+  const { data: decks = [], isSuccess: decksReady } = useQuery(orpc.flashcards.decks.queryOptions());
   const [adding, setAdding] = useState(false);
 
   const subjects = useMemo(() => {
@@ -53,6 +57,17 @@ export default function CoursesPage() {
       }))
       .filter((s) => s.id !== NONE || s.docs.length > 0);
   }, [docsQuery.data, videosQuery.data, decks]);
+
+  // Vide = ni document, ni carte, ni vidéo. Tant que les cartes ne sont pas lues, rien n'est « vide ».
+  const empty = decksReady ? subjects.filter((s) => s.id !== NONE && s.docs.length + s.cards + s.videos === 0) : [];
+  const { create, remove, busy } = useSubjectChanges();
+  const askRemove = (s: { id: string; name: string }, isEmpty: boolean) => {
+    const question = t("courseHub.deleteConfirm", { name: s.name });
+    return window.confirm(isEmpty ? question : `${question}\n\n${t("courseHub.deleteKeeps")}`) ? remove([s.id]) : Promise.resolve(false);
+  };
+  const removeEmpty = () => {
+    if (window.confirm(`${t("courseHub.deleteEmptyConfirm")}\n\n${empty.map((s) => `• ${s.name}`).join("\n")}`)) void remove(empty.map((s) => s.id));
+  };
 
   const loading = docsQuery.isLoading || videosQuery.isLoading;
   const current = subjects.find((s) => s.id === open);
@@ -75,13 +90,31 @@ export default function CoursesPage() {
           {t("courseHub.loadError")}
         </Card>
       ) : current ? (
-        <SubjectView key={current.id} subject={current} name={nameOf(current)} upload={upload} />
+        <SubjectView
+          key={current.id}
+          subject={current}
+          name={nameOf(current)}
+          upload={upload}
+          busy={busy}
+          onRemove={current.id === NONE ? undefined : () => void askRemove(current, empty.includes(current)).then((done) => done && navigate("/courses"))}
+        />
       ) : (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <PageHeader title={t("nav.myCourses")} subtitle={t("courseHub.lede")} />
-            {upload}
+            <div className="flex flex-wrap gap-2">
+              {upload}
+              <NewSubject onCreate={create} busy={busy} />
+            </div>
           </div>
+          {empty.length > 1 && (
+            <Card className="mb-4 flex-row flex-wrap items-center justify-between gap-3 p-4">
+              <p className="text-sm">{t("courseHub.emptyCount", { n: empty.length })}</p>
+              <Button variant="outline" className="h-11 rounded-xl" disabled={busy} onClick={removeEmpty}>
+                <Trash2 className="size-4" /> {t("courseHub.deleteEmpty")}
+              </Button>
+            </Card>
+          )}
           {subjects.length === 0 ? (
             <Card className="items-center gap-3 border-dashed p-10 text-center">
               <BookOpen className="size-8 text-[#CA8A04]" />
@@ -93,12 +126,13 @@ export default function CoursesPage() {
               {subjects.map((s) => {
                 const { code, label } = splitSubjectName(nameOf(s));
                 return (
-                  <li key={s.id}>
+                  <li key={s.id} className="relative">
                     <Link to={`/courses?fach=${encodeURIComponent(s.id)}`} data-testid="subject-tile">
                       <Card className={cn("hover:border-foreground/30 h-full cursor-pointer gap-1 border-t-4 p-4 transition-colors", subjectTone(s.color).top)}>
                         <span className="flex items-center justify-between gap-2">
                           <span className="font-display min-w-0 truncate text-xl font-bold">{code}</span>
-                          <ChevronRight className="text-muted-foreground size-5 shrink-0" />
+                          {/* Vide : la corbeille prend la place de la flèche. */}
+                          {empty.includes(s) ? <span className="w-8 shrink-0" /> : <ChevronRight className="text-muted-foreground size-5 shrink-0" />}
                         </span>
                         {label !== code && <span className="text-muted-foreground line-clamp-2 text-sm">{label}</span>}
                         <span className="text-muted-foreground mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 text-sm">
@@ -108,6 +142,12 @@ export default function CoursesPage() {
                         </span>
                       </Card>
                     </Link>
+                    {/* À côté du lien, pas dedans : un bouton dans un lien ouvrirait la matière. */}
+                    {empty.includes(s) && (
+                      <Button variant="ghost" className="text-muted-foreground hover:text-destructive absolute top-1/2 right-2 size-11 -translate-y-1/2 rounded-xl" disabled={busy} onClick={() => void askRemove(s, true)} aria-label={t("subjects.remove", { name: s.name })}>
+                        <Trash2 className="size-5" />
+                      </Button>
+                    )}
                   </li>
                 );
               })}
@@ -125,6 +165,72 @@ export default function CoursesPage() {
   );
 }
 
+/** Créer et supprimer une matière, puis relire tout ce qui la montre. */
+function useSubjectChanges() {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const creation = useMutation(subjectCreateOptions());
+  const removal = useMutation(subjectRemoveOptions());
+  const [busy, setBusy] = useState(false);
+  const change = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    let ok = true;
+    try {
+      await work();
+    } catch {
+      ok = false;
+      toast(t("courseHub.changeError"), "error");
+    }
+    // Même après un échec : une partie des matières a pu être supprimée.
+    await Promise.all([courseVideosOptions().queryKey, subjectsListKey(), documentsListKey(), orpc.flashcards.decks.key()].map((queryKey) => qc.invalidateQueries({ queryKey })));
+    setBusy(false);
+    return ok;
+  };
+  return {
+    busy,
+    create: (name: string) => change(() => creation.mutateAsync({ name })),
+    remove: (ids: string[]) =>
+      change(async () => {
+        for (const id of ids) await removal.mutateAsync({ id });
+      }),
+  };
+}
+
+function NewSubject({ onCreate, busy }: { onCreate: (name: string) => Promise<boolean>; busy: boolean }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open) field.current?.focus();
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    setName("");
+  };
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)} className="bg-card h-11 rounded-xl px-5 font-semibold">
+        <Plus className="size-4" /> {t("subjects.new")}
+      </Button>
+      <Modal open={open} onClose={close} title={t("subjects.new")}>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (name.trim() && !busy) void onCreate(name.trim()).then((ok) => ok && close());
+          }}
+        >
+          <Input ref={field} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t("subjects.namePlaceholder")} aria-label={t("programme.name")} className="h-11 text-base" />
+          <Button type="submit" disabled={!name.trim() || busy} className="h-11 rounded-xl">
+            {t("courseHub.create")}
+          </Button>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
 function Fact({ icon: Icon, n, label }: { icon: typeof BookOpen; n: number; label: string }) {
   if (n === 0) return null;
   return (
@@ -139,7 +245,7 @@ function Fact({ icon: Icon, n, label }: { icon: typeof BookOpen; n: number; labe
 
 type Doc = { id: string; title: string; kind: string; pageCount: number };
 
-function SubjectView({ subject, name, upload }: { subject: { id: string; color: string; docs: Doc[]; videos: number; cards: number }; name: string; upload: React.ReactNode }) {
+function SubjectView({ subject, name, upload, busy, onRemove }: { subject: { id: string; color: string; docs: Doc[]; videos: number; cards: number }; name: string; upload: React.ReactNode; busy: boolean; onRemove?: () => void }) {
   const { t, locale } = useT();
   const [viewer, setViewer] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -200,6 +306,11 @@ function SubjectView({ subject, name, upload }: { subject: { id: string; color: 
         })}
         {docs.length === 0 && <Card className="text-muted-foreground p-5 text-sm">{q ? t("courseHub.noMatch") : t("courseHub.noDocs")}</Card>}
       </div>
+      {onRemove && (
+        <Button variant="outline" className="bg-card hover:text-destructive mt-6 h-11 rounded-xl" disabled={busy} onClick={onRemove}>
+          <Trash2 className="size-4" /> {t("subjects.remove", { name: code })}
+        </Button>
+      )}
       <DocumentViewer docId={viewer} onClose={() => setViewer(null)} />
     </>
   );

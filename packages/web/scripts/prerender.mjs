@@ -14,8 +14,8 @@
  *
  * Le serveur (src/__server.ts) sert dist/prerendered/<page>.html pour
  * /<page>, et prerendered/index.html pour `/` aux requêtes sans session.
- * dist/index.html n'est PAS touché : c'est le repli de toutes les routes de
- * l'app.
+ * dist/index.html garde #root vide (repli de toutes les routes de l'app) ; il
+ * reçoit seulement « noindex » une fois toutes les pages publiques écrites.
  *
  * Échec « doux » par défaut : sans Chromium (machine de dev, image sans
  * navigateur), le build continue et le site reste une SPA classique — le
@@ -33,16 +33,45 @@ const log = (...a) => console.log("[prerender]", ...a);
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** Les versions d'une page dans les autres langues, plus le repli (x-default) : l'allemand. */
+const alternates = (route) =>
+  route.alternates ? [...route.alternates, ["x-default", route.alternates.find(([l]) => l === "de")[1]]].map(([l, path]) => [l, SITE + path]) : [];
+
+/** Fiche lue par Google (schema.org) : seulement des faits visibles sur la page. */
+function structuredData(route) {
+  const org = { "@type": "Organization", "@id": `${SITE}/#org`, name: "TRED", url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
+  const url = SITE + (route.canonical ?? route.path);
+  if (route.kind === "home")
+    return [
+      org,
+      { "@type": "WebSite", "@id": `${SITE}/#site`, name: "TRED", alternateName: ["TRED Tutor", "tred-tutor.de"], url: `${SITE}/`, publisher: { "@id": org["@id"] } },
+      { "@type": "WebApplication", name: "TRED", url, description: route.description, inLanguage: route.lang, applicationCategory: "EducationalApplication", operatingSystem: "Web", publisher: { "@id": org["@id"] } },
+    ];
+  if (route.kind === "topic")
+    return [
+      org,
+      { "@type": "WebPage", name: route.title, url, description: route.description, inLanguage: route.lang, publisher: { "@id": org["@id"] } },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "TRED", item: SITE + route.home },
+          { "@type": "ListItem", position: 2, name: route.label, item: url },
+        ],
+      },
+    ];
+  return null;
+}
+
 /* ── Fichiers SEO, indépendants du navigateur ───────────────────────────── */
 
 async function writeSeoFiles() {
   const listed = ROUTES.filter((r) => r.sitemap !== false);
   const urls = listed.map(
-    (r) => `  <url>\n    <loc>${esc(SITE + r.path)}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${r.priority}</priority>\n  </url>`,
+    (r) => `  <url>\n    <loc>${esc(SITE + r.path)}</loc>\n${alternates(r).map(([l, url]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${esc(url)}"/>\n`).join("")}    <changefreq>weekly</changefreq>\n    <priority>${r.priority}</priority>\n  </url>`,
   ).join("\n");
   await writeFile(
     join(DIST, "sitemap.xml"),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`,
   );
 
   // « ca-pub-1234567890123456 » → « pub-1234567890123456 ».
@@ -80,18 +109,37 @@ function startServer() {
   });
 }
 
+/**
+ * dist/index.html répond à TOUTES les adresses inconnues (et aux pages de
+ * l'app, derrière la connexion). Sans cette balise, Google peut classer une
+ * adresse inventée comme une vraie page. Posée seulement quand les pages
+ * publiques existent : sinon `/` lui-même serait retiré de Google.
+ */
+const NOINDEX = '<meta name="robots" content="noindex" />';
+export const hideShell = (shell) => (shell.includes(NOINDEX) ? shell : shell.replace("</head>", `\t${NOINDEX}\n\t</head>`));
+
 /* ── Assemblage : shell d'origine + contenu + métadonnées ───────────────── */
 
 export function assemble(shell, route, rootHtml) {
   const url = SITE + (route.canonical ?? route.path);
+  const data = structuredData(route);
+  const head = [
+    ...alternates(route).map(([l, href]) => `<link rel="alternate" hreflang="${l}" href="${esc(href)}" />`),
+    // « < » échappé : aucun texte ne peut refermer la balise.
+    ...(data ? [`<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": data }).replace(/</g, "\\u003c")}</script>`] : []),
+  ];
   let html = shell
-    .replace(/<html lang="[^"]*"/, `<html lang="${route.lang}"`)
+    .replace(NOINDEX, "")
+    // Le repli sans JavaScript doublerait la page, en allemand et avec un second <h1>.
+    .replace(/<noscript>[\s\S]*?<\/noscript>/, "")
+    .replace(/<html lang="[^"]*"/, `<html lang="${route.lang}"${route.lang === "ar" ? ' dir="rtl"' : ""}`)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(route.title)}</title>`)
     .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${esc(route.description)}$2`)
     .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${esc(route.title)}$2`)
     .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${esc(route.description)}$2`)
-    .replace("</head>", `\t<link rel="canonical" href="${esc(url)}" />\n\t\t<meta property="og:url" content="${esc(url)}" />\n\t</head>`)
-    .replace('<div id="root"></div>', `<div id="root" data-prerendered="${esc(route.path)}">${rootHtml}</div>`);
+    .replace("</head>", `\t<link rel="canonical" href="${esc(url)}" />\n\t\t<meta property="og:url" content="${esc(url)}" />\n${head.map((line) => `\t\t${line}\n`).join("")}\t</head>`)
+    // Fonction : un « $ » du contenu n'est pas un motif de remplacement.
+    .replace('<div id="root"></div>', () => `<div id="root" data-prerendered="${esc(route.path)}">${rootHtml}</div>`);
   // Le shell n'a pas de balise description multiligne garantie : on la pose si absente.
   if (!/<meta\s+name="description"/.test(html)) {
     html = html.replace("</head>", `\t<meta name="description" content="${esc(route.description)}" />\n\t</head>`);
@@ -130,8 +178,13 @@ async function main() {
   await mkdir(OUT, { recursive: true });
   let done = 0;
   try {
-    for (const route of ROUTES) {
-      const ctx = await browser.newContext({ locale: route.lang === "fr" ? "fr-FR" : "de-DE", viewport: { width: 1280, height: 900 } });
+    // Quatre pages à la fois : 34 adresses, une par une, ajouteraient deux minutes à chaque mise en ligne.
+    const queue = [...ROUTES];
+    const worker = async () => {
+      for (let route = queue.shift(); route; route = queue.shift()) await render(route);
+    };
+    const render = async (route) => {
+      const ctx = await browser.newContext({ locale: route.lang, viewport: { width: 1280, height: 900 } });
       // Choix d'analyse déjà fait : pas de bannière de consentement figée dans le HTML.
       await ctx.addInitScript(() => {
         try {
@@ -152,13 +205,15 @@ async function main() {
       const text = await page.$eval("#root", (el) => el.innerText.replace(/\s+/g, " ").trim());
       await ctx.close();
 
-      if (text.length < 200) throw new Error(`${route.path} : contenu trop court (${text.length} caractères) — page vide ou écran de connexion ?`);
+      if (text.length < (/^(zh|ja)$/.test(route.lang) ? 100 : 200)) throw new Error(`${route.path} : contenu trop court (${text.length} caractères) — page vide ou écran de connexion ?`);
       if (errors.length) log(`${route.path} : erreurs JS pendant le rendu →`, errors.slice(0, 2));
 
       await writeFile(join(OUT, `${fileNameFor(route.path)}.html`), assemble(shell, route, rootHtml));
       done++;
       log(`${route.path.padEnd(13)} → prerendered/${fileNameFor(route.path)}.html (${text.length} caractères de texte)`);
-    }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
+    await writeFile(join(DIST, "index.html"), hideShell(shell));
   } finally {
     await browser.close();
     server.stop(true);

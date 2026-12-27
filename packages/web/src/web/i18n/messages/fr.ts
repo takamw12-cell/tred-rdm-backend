@@ -1350,6 +1350,13 @@ export const fr: Messages = {
     askDoor: "Pose ta question",
   },
   courseHub: {
+    emptyCount: "{n} {n|matière est vide|matières sont vides}.",
+    deleteEmpty: "Supprimer les matières vides",
+    deleteEmptyConfirm: "Supprimer ces matières vides ?",
+    deleteConfirm: "Supprimer « {name} » ?",
+    deleteKeeps: "Tes documents, tes cartes et tes vidéos restent. Tu les retrouves dans « À ranger » et dans « Mes cartes ».",
+    create: "Créer",
+    changeError: "Cela n'a pas marché. Réessaie.",
     lede: "Choisis une matière pour voir ses cours, ses cartes et ses vidéos.",
     add: "Ajouter un cours",
     unsorted: "À ranger",
