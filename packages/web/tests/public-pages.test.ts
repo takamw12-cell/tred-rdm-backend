@@ -56,6 +56,9 @@ describe("HTML pour Google", () => {
     const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1];
     expect(JSON.parse(json)["@graph"].map((x: { "@type": string }) => x["@type"])).toEqual(["Organization", "WebPage", "BreadcrumbList"]);
   });
+  test("le code de Google Search Console reste dans la page servie", () => {
+    expect(html).toContain('<meta name="google-site-verification" content="kuVl5tZOzgECsUU07MJLwjklHpIFFOutHXQY9wGL02U" />');
+  });
   test("un seul <h1>, et le contenu n'est pas lu comme un motif", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain("<h1>$& Titre</h1>");
